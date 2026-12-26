@@ -76,3 +76,20 @@ test('pitch bend wheel returns to zero when the finger is released', async ({ pa
   await expect(page.locator('#bend-value')).toHaveText('0.0 st');
   await expect(wheel).toHaveValue('0');
 });
+
+test('releasing the keyboard also recenters an in-progress pitch bend', async ({ page }) => {
+  await page.goto('/');
+  const first = page.locator('#keys [data-midi="48"]');
+  const bounds = await first.boundingBox();
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height * 0.8);
+  await page.mouse.down();
+  const wheel = page.locator('#pitch-bend');
+  await wheel.evaluate(el => {
+    el.value = '100';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(page.locator('#bend-value')).toHaveText('+2.0 st');
+  await page.mouse.up();
+  await expect(page.locator('#bend-value')).toHaveText('0.0 st');
+  await expect(wheel).toHaveValue('0');
+});
