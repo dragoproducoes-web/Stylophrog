@@ -12,7 +12,11 @@ Um stylophone cromático de duas oitavas com timbre Frog original e uma seção 
 
 A interface prioriza a orientação horizontal. Em dispositivos que não permitem travar a orientação, o app mostra um aviso para girar o aparelho.
 
-## Gravador e proteção de saída\n\nO gravador captura a saída master já processada e limitada, usa o formato suportado pelo navegador, mantém uma biblioteca local persistente via IndexedDB e oferece reprodução, download e compartilhamento. A proteção final limita o ganho master a 0,75, aplica compressão de segurança e impõe um teto digital de -1 dBFS após o ganho master. Isso reduz o risco de clipping digital, mas não substitui manter o volume físico do dispositivo e dos alto-falantes em nível seguro.\n\n## Timbres e síntese avançada
+## Gravador e proteção de saída
+
+O gravador captura a saída master já processada e limitada, usa o formato suportado pelo navegador, mantém uma biblioteca local persistente via IndexedDB e oferece reprodução, download e compartilhamento. A proteção final limita o ganho master a 0,75, aplica compressão de segurança e impõe um teto digital de -1 dBFS após o ganho master. Isso reduz o risco de clipping digital, mas não substitui manter o volume físico do dispositivo e dos alto-falantes em nível seguro.
+
+## Timbres e síntese avançada
 
 Abra **Síntese Avançada & Efeitos** para editar o som em tempo real. O painel começa recolhido para deixar o instrumento livre durante a execução.
 
