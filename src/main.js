@@ -97,6 +97,7 @@ function playMidi(midi, retrigger = false) {
     synth.gateOff();
     activeMidi = -1;
     showNote(-1);
+    centerBend();
     return;
   }
   if (midi === activeMidi && !retrigger) return;
@@ -156,6 +157,7 @@ function release(event) {
   synth.gateOff();
   activeMidi = -1;
   showNote(-1);
+  centerBend();
 }
 strip.addEventListener('pointerup', release);
 strip.addEventListener('pointercancel', release);
