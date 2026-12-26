@@ -8,16 +8,59 @@ test('real browser Web Audio graph produces a measurable signal', async ({ page 
   expect(result.rms).toBeGreaterThan(0.001);
 });
 
-test('touch strip starts a note, glides, and silences on release', async ({ page }) => {
+test('keyboard starts a note, glides chromatically, and silences on release', async ({ page }) => {
   await page.goto('/');
-  const strip = page.locator('#pitch-strip');
-  const bounds = await strip.boundingBox();
-  await page.mouse.move(bounds.x + bounds.width * 0.08, bounds.y + bounds.height * 0.5);
+  const first = page.locator('#keys [data-midi="48"]');
+  const bounds = await first.boundingBox();
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height * 0.8);
   await page.mouse.down();
   await expect(page.locator('#status-text')).toHaveText('ÁUDIO ATIVO');
   await expect(page.locator('#note-readout')).toHaveText('C3');
-  await page.mouse.move(bounds.x + bounds.width * 0.58, bounds.y + bounds.height * 0.5, { steps: 5 });
+  const next = page.locator('#keys [data-midi="54"]');
+  const nextBounds = await next.boundingBox();
+  await page.mouse.move(nextBounds.x + nextBounds.width / 2, nextBounds.y + nextBounds.height * 0.8, { steps: 5 });
   await expect(page.locator('#note-readout')).toHaveText('F♯3');
   await page.mouse.up();
   await expect(page.locator('#note-readout')).toHaveText('— —');
+});
+
+
+test('keyboard renders two complete chromatic octaves with white and black keys', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#keys .key')).toHaveCount(24);
+  await expect(page.locator('#keys .key.natural')).toHaveCount(14);
+  await expect(page.locator('#keys .key.sharp')).toHaveCount(10);
+  await expect(page.locator('#keys [data-midi="48"]')).toHaveAttribute('aria-label', 'C3');
+  await expect(page.locator('#keys [data-midi="71"]')).toHaveAttribute('aria-label', 'B4');
+});
+
+test('black-key hit testing and two-octave glide work without interrupting the voice', async ({ page }) => {
+  await page.goto('/');
+  const cSharp = page.locator('#keys [data-midi="49"]');
+  const bounds = await cSharp.boundingBox();
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  await expect(page.locator('#note-readout')).toHaveText('C♯3');
+  const b4 = page.locator('#keys [data-midi="71"]');
+  const end = await b4.boundingBox();
+  await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 8 });
+  await expect(page.locator('#note-readout')).toHaveText('B4');
+  await page.mouse.up();
+  await expect(page.locator('#note-readout')).toHaveText('— —');
+});
+
+test('tuning knob selects 432 Hz and bend range is adjustable', async ({ page }) => {
+  await page.goto('/');
+  const tuning = page.locator('#tuning-knob');
+  await tuning.focus();
+  for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#tuning-value')).toHaveText('432 Hz');
+  await page.locator('#bend-range').fill('7');
+  await expect(page.locator('#bend-range-value')).toHaveText('±7 st');
+});
+
+test('portrait viewport displays a rotate-device prompt', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.locator('#rotate-overlay')).toBeVisible();
 });
