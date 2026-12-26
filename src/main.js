@@ -10,10 +10,15 @@ const statusLed = $('#status-led');
 const noteReadout = $('#note-readout');
 const hzReadout = $('#hz-readout');
 const meter = $('#meter');
+const bendPad = $('#pitch-bend-pad');
+const bendCap = $('#pitch-bend-cap');
+const bendValue = $('#bend-value');
 const noteNames = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const naturalPitchClasses = new Set([0, 2, 4, 5, 7, 9, 11]);
 let activePointer = null;
 let activeMidi = -1;
+let bendPointer = null;
+let bendOffset = 0;
 let tuningPointer = null;
 let landscapeRequested = false;
 
@@ -97,7 +102,6 @@ function playMidi(midi, retrigger = false) {
     synth.gateOff();
     activeMidi = -1;
     showNote(-1);
-    centerBend();
     return;
   }
   if (midi === activeMidi && !retrigger) return;
@@ -112,9 +116,7 @@ async function activateAudio() {
   try {
     requestLandscape();
     const pending = synth.unlock();
-    if (synth.context) {
-      setStatus('ÁUDIO ATIVO', true);
-    }
+    if (synth.context) setStatus('ÁUDIO ATIVO', true);
     await pending;
     setStatus('ÁUDIO ATIVO', true);
   } catch (error) {
@@ -127,6 +129,7 @@ async function activateAudio() {
 strip.addEventListener('pointerdown', async event => {
   event.preventDefault();
   requestLandscape();
+  if (activePointer !== null) return;
   activePointer = event.pointerId;
   try { strip.setPointerCapture(event.pointerId); } catch { /* pointer capture is optional */ }
   const midi = midiAtPoint(event.clientX, event.clientY);
@@ -151,40 +154,82 @@ strip.addEventListener('pointermove', event => {
   playMidi(midiAtPoint(event.clientX, event.clientY));
 });
 
-function release(event) {
+function releaseKeyboard(event) {
   if (activePointer === null || (event && event.pointerId !== activePointer)) return;
   activePointer = null;
   synth.gateOff();
   activeMidi = -1;
   showNote(-1);
-  centerBend();
 }
-strip.addEventListener('pointerup', release);
-strip.addEventListener('pointercancel', release);
-strip.addEventListener('lostpointercapture', release);
+strip.addEventListener('pointerup', releaseKeyboard);
+strip.addEventListener('pointercancel', releaseKeyboard);
+strip.addEventListener('lostpointercapture', releaseKeyboard);
 
-const bend = $('#pitch-bend');
-function updateBend() {
-  const semitones = (Number(bend.value) / 100) * synth.settings.pitchBendRange;
+// The left pad owns its pointer independently from the keyboard pointer.
+// Only the vertical coordinate changes pitch; horizontal motion is ignored.
+function updateBendFromPosition(clientY) {
+  const rect = bendPad.getBoundingClientRect();
+  const maxTravel = Math.max(10, rect.height * 0.22);
+  bendOffset = Math.max(-maxTravel, Math.min(maxTravel, clientY - rect.top - rect.height / 2));
+  const semitones = -(bendOffset / maxTravel) * synth.settings.pitchBendRange;
   synth.setPitchBend(semitones);
-  $('#bend-value').textContent = (semitones > 0 ? '+' : '') + semitones.toFixed(1) + ' st';
+  bendCap.style.setProperty('--bend-offset', bendOffset + 'px');
+  bendValue.textContent = (semitones > 0 ? '+' : '') + semitones.toFixed(1) + ' st';
+  bendPad.setAttribute('aria-valuenow', semitones.toFixed(1));
+  bendPad.setAttribute('aria-valuemin', String(-synth.settings.pitchBendRange));
+  bendPad.setAttribute('aria-valuemax', String(synth.settings.pitchBendRange));
   if (activeMidi >= 0) showNote(activeMidi);
 }
-bend.addEventListener('input', updateBend);
+
 function centerBend() {
-  bend.value = '0';
-  updateBend();
+  bendOffset = 0;
+  bendCap.style.setProperty('--bend-offset', '0px');
+  synth.setPitchBend(0);
+  bendValue.textContent = '0.0 st';
+  bendPad.setAttribute('aria-valuenow', '0');
+  if (activeMidi >= 0) showNote(activeMidi);
 }
-bend.addEventListener('pointerup', centerBend);
-bend.addEventListener('pointercancel', centerBend);
-bend.addEventListener('change', () => {
-  if (document.activeElement !== bend) centerBend();
+
+bendPad.addEventListener('pointerdown', event => {
+  event.preventDefault();
+  if (bendPointer !== null) return;
+  requestLandscape();
+  bendPointer = event.pointerId;
+  try { bendPad.setPointerCapture(event.pointerId); } catch { /* capture unavailable for synthetic pointer events */ }
+  updateBendFromPosition(event.clientY);
+});
+bendPad.addEventListener('pointermove', event => {
+  if (event.pointerId === bendPointer) updateBendFromPosition(event.clientY);
+});
+function releaseBend(event) {
+  if (bendPointer === null || (event && event.pointerId !== bendPointer)) return;
+  bendPointer = null;
+  centerBend();
+}
+bendPad.addEventListener('pointerup', releaseBend);
+bendPad.addEventListener('pointercancel', releaseBend);
+bendPad.addEventListener('lostpointercapture', releaseBend);
+bendPad.addEventListener('keydown', event => {
+  const range = synth.settings.pitchBendRange;
+  let next = synth.pitchBendSemitones;
+  if (event.key === 'ArrowUp') next = Math.min(range, next + 0.5);
+  else if (event.key === 'ArrowDown') next = Math.max(-range, next - 0.5);
+  else if (event.key === 'Home') next = 0;
+  else return;
+  event.preventDefault();
+  synth.setPitchBend(next);
+  bendValue.textContent = (next > 0 ? '+' : '') + next.toFixed(1) + ' st';
+  bendPad.setAttribute('aria-valuenow', String(next));
+  if (activeMidi >= 0) showNote(activeMidi);
 });
 
 $('#bend-range').addEventListener('input', event => {
   const range = synth.setPitchBendRange(Number(event.target.value));
   $('#bend-range-value').textContent = '±' + range + ' st';
-  updateBend();
+  bendPad.setAttribute('aria-valuemin', String(-range));
+  bendPad.setAttribute('aria-valuemax', String(range));
+  if (bendPointer !== null) updateBendFromPosition(bendPad.getBoundingClientRect().top + bendPad.getBoundingClientRect().height / 2 + bendOffset);
+  else centerBend();
 });
 
 const tuningKnob = $('#tuning-knob');
@@ -226,16 +271,114 @@ tuningKnob.addEventListener('keydown', event => {
   setTuning(next);
 });
 
+// Advanced synthesis controls.
+const $id = id => document.getElementById(id);
+const percent = value => Math.round(Number(value)) + '%';
+const seconds = value => Number(value) >= 1 ? Number(value).toFixed(1) + ' s' : Math.round(Number(value) * 1000) + ' ms';
+const hz = value => Number(value) >= 1000 ? (Number(value) / 1000).toFixed(1) + ' kHz' : Math.round(Number(value)) + ' Hz';
+
+function syncAdvancedControls() {
+  const s = synth.settings;
+  $('#croak').value = Math.round(s.croak * 100);
+  $('#croak-value').textContent = percent(s.croak * 100);
+  $('#wobble').value = Math.round(s.wobble * 100);
+  $('#wobble-value').textContent = percent(s.wobble * 100);
+  $id('timbre-preset').value = s.timbre;
+  $id('waveform').value = s.waveform;
+  $id('sub-waveform').value = s.subWaveform;
+  $id('sub-level').value = Math.round(s.subLevel * 100);
+  $id('filter-type').value = s.filterType;
+  $id('filter-cutoff').value = Math.round(s.filterCutoff);
+  $id('filter-resonance').value = s.filterResonance;
+  $id('vibrato-rate').value = s.vibratoRate;
+  $id('vibrato-depth').value = s.vibratoDepth;
+  $id('attack').value = Math.round(s.envelope.attack * 1000);
+  $id('decay').value = Math.round(s.envelope.decay * 1000);
+  $id('sustain').value = Math.round(s.envelope.sustain * 100);
+  $id('release').value = Math.round(s.envelope.release * 1000);
+  $id('distortion').value = Math.round(s.distortion * 100);
+  $id('chorus').value = Math.round(s.chorus * 100);
+  $id('chorus-rate').value = s.chorusRate;
+  $id('reverb').value = Math.round(s.reverb * 100);
+  $id('reverb-decay').value = s.reverbDecay;
+  $id('delay').value = Math.round(s.delay * 100);
+  $id('delay-time').value = Math.round(s.delayTime * 1000);
+  $id('delay-feedback').value = Math.round(s.delayFeedback * 100);
+  updateAdvancedReadouts();
+}
+
+function updateAdvancedReadouts() {
+  $id('sub-level-value').textContent = percent($id('sub-level').value);
+  $id('filter-cutoff-value').textContent = hz($id('filter-cutoff').value);
+  $id('filter-resonance-value').textContent = Number($id('filter-resonance').value).toFixed(1);
+  $id('vibrato-rate-value').textContent = Number($id('vibrato-rate').value).toFixed(1) + ' Hz';
+  $id('vibrato-depth-value').textContent = Number($id('vibrato-depth').value).toFixed(1);
+  $id('attack-value').textContent = Math.round(Number($id('attack').value)) + ' ms';
+  $id('decay-value').textContent = Math.round(Number($id('decay').value)) + ' ms';
+  $id('sustain-value').textContent = percent($id('sustain').value);
+  $id('release-value').textContent = Math.round(Number($id('release').value)) + ' ms';
+  $id('distortion-value').textContent = percent($id('distortion').value);
+  $id('chorus-value').textContent = percent($id('chorus').value);
+  $id('chorus-rate-value').textContent = Number($id('chorus-rate').value).toFixed(2) + ' Hz';
+  $id('reverb-value').textContent = percent($id('reverb').value);
+  $id('reverb-decay-value').textContent = Number($id('reverb-decay').value).toFixed(1) + ' s';
+  $id('delay-value').textContent = percent($id('delay').value);
+  $id('delay-time-value').textContent = Math.round(Number($id('delay-time').value)) + ' ms';
+  $id('delay-feedback-value').textContent = percent($id('delay-feedback').value);
+}
+
+$('#timbre-preset').addEventListener('change', event => {
+  synth.setTimbrePreset(event.target.value);
+  syncAdvancedControls();
+});
+$('#waveform').addEventListener('change', event => synth.setWaveform(event.target.value));
+$('#sub-waveform').addEventListener('change', event => synth.setSubWaveform(event.target.value));
+$('#filter-type').addEventListener('change', event => synth.setFilterType(event.target.value));
+$('#sub-level').addEventListener('input', event => { synth.setSubLevel(Number(event.target.value) / 100); updateAdvancedReadouts(); });
+$('#filter-cutoff').addEventListener('input', event => { synth.setFilterCutoff(Number(event.target.value)); updateAdvancedReadouts(); });
+$('#filter-resonance').addEventListener('input', event => { synth.setFilterResonance(Number(event.target.value)); updateAdvancedReadouts(); });
+$('#vibrato-rate').addEventListener('input', event => { synth.setVibratoRate(Number(event.target.value)); updateAdvancedReadouts(); });
+$('#vibrato-depth').addEventListener('input', event => {
+  synth.setVibratoDepth(Number(event.target.value));
+  $('#wobble').value = Math.round(synth.settings.wobble * 100);
+  $('#wobble-value').textContent = percent(synth.settings.wobble * 100);
+  updateAdvancedReadouts();
+});
+
+function updateEnvelope() {
+  synth.setEnvelope({
+    attack: Number($id('attack').value) / 1000,
+    decay: Number($id('decay').value) / 1000,
+    sustain: Number($id('sustain').value) / 100,
+    release: Number($id('release').value) / 1000
+  });
+  updateAdvancedReadouts();
+}
+['attack', 'decay', 'sustain', 'release'].forEach(id => $id(id).addEventListener('input', updateEnvelope));
+$('#distortion').addEventListener('input', event => { synth.setDistortion(Number(event.target.value) / 100); updateAdvancedReadouts(); });
+$('#chorus').addEventListener('input', event => { synth.setChorus(Number(event.target.value) / 100); updateAdvancedReadouts(); });
+$('#chorus-rate').addEventListener('input', event => { synth.setChorus(synth.settings.chorus, Number(event.target.value)); updateAdvancedReadouts(); });
+$('#reverb').addEventListener('input', event => { synth.setReverb(Number(event.target.value) / 100); updateAdvancedReadouts(); });
+$('#reverb-decay').addEventListener('input', updateAdvancedReadouts);
+$('#reverb-decay').addEventListener('change', event => synth.setReverb(synth.settings.reverb, Number(event.target.value)));
+$('#delay').addEventListener('input', event => { synth.setDelay(Number(event.target.value) / 100); updateAdvancedReadouts(); });
+$('#delay-time').addEventListener('input', event => { synth.setDelay(synth.settings.delay, Number(event.target.value) / 1000); updateAdvancedReadouts(); });
+$('#delay-feedback').addEventListener('input', event => { synth.setDelay(synth.settings.delay, synth.settings.delayTime, Number(event.target.value) / 100); updateAdvancedReadouts(); });
+
 $('#wake').addEventListener('click', () => { activateAudio().catch(() => {}); });
 $('#croak').addEventListener('input', event => {
   const value = Number(event.target.value);
   synth.setCroak(value / 100);
   $('#croak-value').textContent = value + '%';
+  if (synth.settings.timbre === 'frog') $id('filter-cutoff').value = Math.round(synth.settings.filterCutoff);
+  updateAdvancedReadouts();
 });
 $('#wobble').addEventListener('input', event => {
   const value = Number(event.target.value);
   synth.setWobble(value / 100);
   $('#wobble-value').textContent = value + '%';
+  $id('vibrato-depth').value = synth.settings.vibratoDepth;
+  updateAdvancedReadouts();
 });
 $('#volume').addEventListener('input', event => {
   const value = Number(event.target.value);
@@ -248,6 +391,7 @@ document.addEventListener('visibilitychange', () => {
     synth.gateOff();
     activePointer = null;
     activeMidi = -1;
+    bendPointer = null;
     showNote(-1);
     centerBend();
   }
@@ -255,4 +399,5 @@ document.addEventListener('visibilitychange', () => {
 
 renderKeys();
 setTuning(440);
+syncAdvancedControls();
 setStatus('TOQUE PARA ATIVAR');
