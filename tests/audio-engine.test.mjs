@@ -50,6 +50,8 @@ test('unlock creates a live audio graph and resumes a suspended context', async 
   assert.equal(synth.context.state, 'running');
   assert.equal(synth.oscillators.length, 3, 'two tone oscillators plus one vibrato oscillator');
   assert.ok(synth.filters.some(node => node.type === 'bandpass'), 'frog formants must be present');
+  assert.equal(synth.oscillators[1].connections[0], synth.subOscGain, 'sub oscillator must have its own level control');
+  assert.equal(synth.subOscGain.connections[0], synth.envelope, 'sub oscillator must enter the shared voice envelope');
   assert.ok(synth.master.connections.length > 0, 'master output must connect to destination chain');
   assert.equal(synth.analyser.fftSize, 1024, 'audio output must be measurable for signal diagnostics');
   await synth.destroy();
