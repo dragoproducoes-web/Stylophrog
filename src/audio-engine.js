@@ -87,7 +87,8 @@ export class FrogStylophoneAudio {
     this.settings = {
       volume: 0.72, croak: 0.62, wobble: 0.18, tuning: 440, pitchBendRange: 2,
       timbre: 'frog', waveform: 'square', subWaveform: 'triangle',
-      filterType: 'lowpass', filterCutoff: 2100, filterResonance: 0.8, subLevel: 0.22,
+      filterType: 'lowpass', filterCutoff: 2328, filterResonance: 0.8, subLevel: 0.22,
+      directLevel: 0, formantLevelA: 1, formantLevelB: 0.42,
       envelope: { attack: 0.018, decay: 0.115, sustain: 0.82, release: 0.045 },
       vibratoRate: 5.4, vibratoDepth: 5.32,
       distortion: 0, chorus: 0, chorusRate: 0.25,
@@ -157,6 +158,10 @@ export class FrogStylophoneAudio {
     formantB.type = 'bandpass';
     formantB.frequency.value = 1180;
     formantB.Q.value = 3.4;
+    voiceDirectGain.gain.value = this.settings.directLevel;
+    formantGainA.gain.value = this.settings.formantLevelA;
+    formantGainB.gain.value = this.settings.formantLevelB;
+    subOscGain.gain.value = this.settings.subLevel;
 
     main.connect(envelope);
     sub.connect(subOscGain);
@@ -212,7 +217,6 @@ export class FrogStylophoneAudio {
     this.vibratoDepth = vibratoGain;
     this.effects = { distortion, chorus, reverb, delay, compressor };
 
-    this.setTimbrePreset(this.settings.timbre);
     this.setCroak(this.settings.croak);
     this.setWobble(this.settings.wobble);
     this.setEnvelope(this.settings.envelope);
@@ -428,6 +432,9 @@ export class FrogStylophoneAudio {
     this.settings.filterCutoff = preset.filterCutoff;
     this.settings.filterResonance = preset.filterResonance;
     this.settings.subLevel = preset.subLevel;
+    this.settings.directLevel = preset.directLevel;
+    this.settings.formantLevelA = preset.formantA;
+    this.settings.formantLevelB = preset.formantB;
     this.settings.croak = preset.croak;
     this.settings.wobble = preset.wobble;
     this._filterCutoffManual = false;
