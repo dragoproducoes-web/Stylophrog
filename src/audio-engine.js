@@ -386,11 +386,7 @@ export class FrogStylophoneAudio {
   }
 
   gateOff() {
-    if (!this.context || !this.envelope || !this.isGated) {
-      this.pitchBendSemitones = 0;
-      return;
-    }
-    this.pitchBendSemitones = 0;
+    if (!this.context || !this.envelope || !this.isGated) return;
     const now = this.context.currentTime;
     const gain = this.envelope.gain;
     gain.cancelScheduledValues(now);
@@ -525,6 +521,7 @@ export class FrogStylophoneAudio {
     this.settings.distortion = clamp(value, 0, 1);
     if (this.effects && this.context) {
       this.effects.distortion.shaper.curve = this.settings.distortion > 0 ? makeDistortionCurve(this.settings.distortion) : null;
+      this.effects.distortion.dry.gain.setTargetAtTime(1 - this.settings.distortion, this.context.currentTime, 0.02);
       this.effects.distortion.wet.gain.setTargetAtTime(this.settings.distortion, this.context.currentTime, 0.02);
     }
     return this.settings.distortion;
@@ -535,6 +532,7 @@ export class FrogStylophoneAudio {
     this.settings.chorusRate = clamp(rate, 0.05, 5);
     if (this.effects && this.context) {
       const chorus = this.effects.chorus;
+      chorus.dry.gain.setTargetAtTime(1 - this.settings.chorus, this.context.currentTime, 0.02);
       chorus.wet.gain.setTargetAtTime(this.settings.chorus, this.context.currentTime, 0.02);
       chorus.lfo.frequency.setTargetAtTime(this.settings.chorusRate, this.context.currentTime, 0.02);
       chorus.depth.gain.setTargetAtTime(this.settings.chorus * 0.004, this.context.currentTime, 0.02);
@@ -551,6 +549,7 @@ export class FrogStylophoneAudio {
         reverb.convolver.buffer = this.#makeReverbBuffer(this.settings.reverbDecay);
         this._reverbBufferDecay = this.settings.reverbDecay;
       }
+      reverb.dry.gain.setTargetAtTime(1 - this.settings.reverb, this.context.currentTime, 0.03);
       reverb.wet.gain.setTargetAtTime(this.settings.reverb, this.context.currentTime, 0.03);
     }
     return this.settings.reverb;
@@ -562,6 +561,7 @@ export class FrogStylophoneAudio {
     this.settings.delayFeedback = clamp(feedback, 0, 0.88);
     if (this.effects && this.context) {
       const delay = this.effects.delay;
+      delay.dry.gain.setTargetAtTime(1 - this.settings.delay, this.context.currentTime, 0.02);
       delay.wet.gain.setTargetAtTime(this.settings.delay, this.context.currentTime, 0.02);
       delay.node.delayTime.setTargetAtTime(this.settings.delayTime, this.context.currentTime, 0.02);
       delay.feedback.gain.setTargetAtTime(this.settings.delayFeedback, this.context.currentTime, 0.02);
