@@ -1,7 +1,8 @@
 const clamp = (value, min, max) => Math.min(max, Math.max(min, Number(value)));
 
-export function midiToFrequency(note) {
-  return 440 * (2 ** ((Number(note) - 69) / 12));
+export function midiToFrequency(note, referenceHz = 440) {
+  const reference = clamp(referenceHz, 400, 480);
+  return reference * (2 ** ((Number(note) - 69) / 12));
 }
 
 /** A continuous, touch-gated frog-voiced stylophone engine. */
@@ -25,8 +26,9 @@ export class FrogStylophoneAudio {
     this.subOscGain = null;
     this.vibratoDepth = null;
     this.currentFrequency = 440;
+    this.pitchBendSemitones = 0;
     this.isGated = false;
-    this.settings = { volume: 0.72, croak: 0.62, wobble: 0.18 };
+    this.settings = { volume: 0.72, croak: 0.62, wobble: 0.18, tuning: 440, pitchBendRange: 2 };
   }
 
   async unlock() {
@@ -170,23 +172,47 @@ export class FrogStylophoneAudio {
     if (!this.context || this.context.state === 'closed') return;
     const hz = clamp(frequency, 55, 1760);
     this.currentFrequency = hz;
+    const bentHz = this.#getBentFrequency();
     const now = this.context.currentTime;
     const [main, sub] = this.oscillators;
     if (croakAttack) {
       main.frequency.cancelScheduledValues(now);
-      main.frequency.setValueAtTime(hz * 1.14, now);
-      main.frequency.exponentialRampToValueAtTime(hz, now + 0.115);
+      main.frequency.setValueAtTime(bentHz * 1.14, now);
+      main.frequency.exponentialRampToValueAtTime(bentHz, now + 0.115);
       sub.frequency.cancelScheduledValues(now);
-      sub.frequency.setValueAtTime(hz * 0.57, now);
-      sub.frequency.exponentialRampToValueAtTime(hz * 0.5, now + 0.115);
+      sub.frequency.setValueAtTime(bentHz * 0.57, now);
+      sub.frequency.exponentialRampToValueAtTime(bentHz * 0.5, now + 0.115);
     } else {
-      main.frequency.setTargetAtTime(hz, now, 0.018);
-      sub.frequency.setTargetAtTime(hz / 2, now, 0.018);
+      main.frequency.setTargetAtTime(bentHz, now, 0.018);
+      sub.frequency.setTargetAtTime(bentHz / 2, now, 0.018);
     }
+  }
+
+  #getBentFrequency() {
+    return this.currentFrequency * (2 ** (this.pitchBendSemitones / 12));
+  }
+
+  setTuning(referenceHz) {
+    this.settings.tuning = clamp(referenceHz, 400, 480);
+    return this.settings.tuning;
+  }
+
+  setPitchBendRange(semitones) {
+    this.settings.pitchBendRange = clamp(Math.round(semitones), 1, 24);
+    this.pitchBendSemitones = clamp(this.pitchBendSemitones, -this.settings.pitchBendRange, this.settings.pitchBendRange);
+    if (this.context && this.isGated) this.setPitch(this.currentFrequency);
+    return this.settings.pitchBendRange;
+  }
+
+  setPitchBend(semitones) {
+    this.pitchBendSemitones = clamp(semitones, -this.settings.pitchBendRange, this.settings.pitchBendRange);
+    if (this.context && this.isGated) this.setPitch(this.currentFrequency);
+    return this.pitchBendSemitones;
   }
 
   gateOff() {
     if (!this.context || !this.envelope || !this.isGated) return;
+    this.pitchBendSemitones = 0;
     const now = this.context.currentTime;
     const gain = this.envelope.gain;
     gain.cancelScheduledValues(now);
