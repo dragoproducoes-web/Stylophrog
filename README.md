@@ -28,5 +28,5 @@ Abra `http://localhost:8000`.
 ```sh
 npm test
 npm run test:browser
-``
+```
 Os testes verificam mapeamento de notas, afinação, pitch bend, grafo de áudio, renderização do teclado e interação de ponteiro. Testes automatizados não substituem a confirmação física do áudio no iPhone.
