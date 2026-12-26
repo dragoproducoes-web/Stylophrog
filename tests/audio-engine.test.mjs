@@ -27,7 +27,7 @@ class Filter extends Node {
 }
 
 class FakeMediaElement {
-  constructor() { this.plays = 0; this.attributes = {}; }
+  constructor() { this.plays = 0; this.attributes = {}; this.style = {}; }
   setAttribute(name, value) { this.attributes[name] = value; }
   play() { this.plays += 1; return Promise.resolve(); }
 }
