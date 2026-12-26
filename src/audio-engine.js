@@ -149,7 +149,7 @@ export class FrogStylophoneAudio {
     sub.frequency.value = this.currentFrequency / 2;
     vibrato.frequency.value = this.settings.vibratoRate;
     envelope.gain.value = 0.0001;
-    lowpass.type = 'lowpass';
+    lowpass.type = this.settings.filterType;
     lowpass.frequency.value = this.settings.filterCutoff;
     lowpass.Q.value = this.settings.filterResonance;
     formantA.type = 'bandpass';

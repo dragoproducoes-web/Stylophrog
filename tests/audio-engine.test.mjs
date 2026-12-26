@@ -223,3 +223,16 @@ test('distortion chorus reverb and delay controls update wet stages and remain b
   assert.equal(synth.effects.delay.feedback.gain.value, 0.88);
   await synth.destroy();
 });
+
+test('synthesis settings edited before audio unlock are retained when the graph is created', async () => {
+  const synth = new FrogStylophoneAudio({ AudioContextClass: FakeAudioContext });
+  synth.setTimbrePreset('glass');
+  synth.setFilterCutoff(3300);
+  synth.setWaveform('triangle');
+  await synth.unlock();
+  assert.equal(synth.oscillators[0].type, 'triangle');
+  assert.equal(synth.filters[0].type, 'bandpass');
+  assert.equal(synth.filters[0].frequency.value, 3300);
+  assert.equal(synth.voiceDirectGain.gain.value, 1);
+  await synth.destroy();
+});
