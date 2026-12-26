@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101712">
-  <meta name="description" content="StyloFrog — stylophone digital cromático de duas oitavas.">
+  <meta name="description" content="StyloFrog — stylophone cromático de duas oitavas e sintetizador frog.">
   <title>StyloFrog — Classic Frog Stylophone</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -35,32 +35,105 @@
 
     <section class="play-area">
       <div class="section-heading"><span>CHROMATIC TOUCH KEYBOARD</span><span>C3 — B4 · 24 SEMITONS</span></div>
-      <div class="keyboard-frame">
-        <div class="octave-labels"><span>OITAVA 3</span><span>OITAVA 4</span></div>
-        <div id="pitch-strip" class="pitch-strip" role="application" aria-label="Teclado cromático de duas oitavas. Toque e deslize pelas teclas brancas e pretas. Solte para silenciar." tabindex="0">
-          <div class="keys" id="keys"></div>
-          <div class="touch-cursor" id="touch-cursor"></div>
+      <div class="keyboard-play-row">
+        <section class="bend-column" aria-label="Pitch bend vertical">
+          <div class="bend-title">PITCH</div>
+          <output id="bend-value" class="bend-value">0.0 st</output>
+          <div id="pitch-bend-pad" class="pitch-bend-pad" role="slider" aria-label="Pitch bend vertical. Suba para aumentar a afinação e desça para diminuí-la." aria-valuemin="-2" aria-valuemax="2" aria-valuenow="0" tabindex="0">
+            <span class="pad-track" aria-hidden="true"></span>
+            <span id="pitch-bend-cap" class="pitch-bend-cap" aria-hidden="true"><i></i></span>
+            <span class="pad-up" aria-hidden="true">▲</span>
+            <span class="pad-down" aria-hidden="true">▼</span>
+          </div>
+          <label class="bend-range control compact">
+            <span><b>ALCANCE</b><output id="bend-range-value">±2 st</output></span>
+            <input id="bend-range" type="range" min="1" max="24" value="2" step="1" aria-label="Extensão do pitch bend em semitons">
+          </label>
+        </section>
+        <div class="keyboard-frame">
+          <div class="octave-labels"><span>OITAVA 3</span><span>OITAVA 4</span></div>
+          <div id="pitch-strip" class="pitch-strip" role="application" aria-label="Teclado cromático de duas oitavas. Toque e deslize pelas teclas brancas e pretas. Solte para silenciar." tabindex="0">
+            <div class="keys" id="keys"></div>
+            <div class="touch-cursor" id="touch-cursor"></div>
+          </div>
         </div>
       </div>
-      <section class="bend-panel" aria-label="Pitch bend">
-        <div class="bend-heading"><span>PITCH BEND</span><output id="bend-value">0.0 st</output></div>
-        <input id="pitch-bend" class="bend-wheel" type="range" min="-100" max="100" value="0" step="1" aria-label="Roda de pitch bend, volta ao centro ao soltar">
-        <div class="bend-ends"><span>−</span><span>CENTRO</span><span>+</span></div>
-        <label class="bend-range control compact"><span><b>EXTENSÃO DO BEND</b><output id="bend-range-value">±2 st</output></span><input id="bend-range" type="range" min="1" max="24" value="2" step="1"><small>Alcance máximo para cada lado</small></label>
-      </section>
-      <p class="hint"><span>●</span> Toque, segure e deslize. As teclas pretas são acidentes cromáticos.</p>
+      <p class="hint"><span>●</span> Mão direita: notas. Mão esquerda: pitch bend vertical. Solte o bend para centralizar.</p>
     </section>
 
-    <section class="frog-controls" aria-label="Controles do timbre">
+    <section class="frog-controls" aria-label="Controles principais do timbre">
       <div class="section-heading"><span>FROG CHARACTER</span><span>AJUSTE AO VIVO</span></div>
       <div class="control-bank">
-        <label class="control"><span><b>GRUNHIDO</b><output id="croak-value">62%</output></span><input id="croak" type="range" min="0" max="100" value="62"><small>Corpo e nasalidade do sapo</small></label>
-        <label class="control"><span><b>TREMOR</b><output id="wobble-value">18%</output></span><input id="wobble" type="range" min="0" max="100" value="18"><small>Oscilação de afinação</small></label>
+        <label class="control"><span><b>GRUNHIDO</b><output id="croak-value">62%</output></span><input id="croak" type="range" min="0" max="100" value="62"><small>Corpo e nasalidade</small></label>
+        <label class="control"><span><b>TREMOR</b><output id="wobble-value">18%</output></span><input id="wobble" type="range" min="0" max="100" value="18"><small>Vibrato principal</small></label>
         <label class="control"><span><b>VOLUME</b><output id="volume-value">72%</output></span><input id="volume" type="range" min="0" max="100" value="72"><small>Saída principal</small></label>
       </div>
     </section>
 
-    <footer class="footer"><button id="wake" type="button"><span>⏻</span><b>ATIVAR ÁUDIO</b></button><p>OSCILADORES + FORMANTES · SEM SAMPLES</p></footer>
+    <details id="advanced-synthesis" class="advanced-panel">
+      <summary><span>SÍNTESE AVANÇADA & EFEITOS</span><small>OSCILADORES · FILTRO · ADSR · FX</small></summary>
+      <div class="advanced-body">
+        <section class="advanced-group">
+          <h2>FONTE E TIMBRE</h2>
+          <div class="advanced-grid">
+            <label class="select-control"><span>TIMBRE</span><select id="timbre-preset">
+              <option value="frog">Frog clássico</option>
+              <option value="square">Square retro</option>
+              <option value="saw-lead">Saw lead</option>
+              <option value="brass">Brass</option>
+              <option value="glass">Glass</option>
+              <option value="bass">Bass</option>
+            </select></label>
+            <label class="select-control"><span>ONDA PRINCIPAL</span><select id="waveform">
+              <option value="sine">Senoidal</option><option value="triangle">Triangular</option><option value="sawtooth" selected>Dente de serra</option><option value="square">Quadrada</option>
+            </select></label>
+            <label class="select-control"><span>SUB-OSCILADOR</span><select id="sub-waveform">
+              <option value="sine">Senoidal</option><option value="triangle" selected>Triangular</option><option value="sawtooth">Dente de serra</option><option value="square">Quadrada</option>
+            </select></label>
+            <label class="range-control"><span><b>NÍVEL SUB</b><output id="sub-level-value">22%</output></span><input id="sub-level" type="range" min="0" max="100" value="22"><small>Volume do segundo oscilador</small></label>
+          </div>
+        </section>
+
+        <section class="advanced-group">
+          <h2>FILTRO E MODULAÇÃO</h2>
+          <div class="advanced-grid">
+            <label class="select-control"><span>TIPO DE FILTRO</span><select id="filter-type">
+              <option value="lowpass" selected>Low-pass</option><option value="highpass">High-pass</option><option value="bandpass">Band-pass</option><option value="notch">Notch</option><option value="peaking">Peaking</option>
+            </select></label>
+            <label class="range-control"><span><b>CUTOFF</b><output id="filter-cutoff-value">2.3 kHz</output></span><input id="filter-cutoff" type="range" min="80" max="12000" value="2328" step="10"><small>Frequência de corte</small></label>
+            <label class="range-control"><span><b>RESSONÂNCIA / Q</b><output id="filter-resonance-value">0.8</output></span><input id="filter-resonance" type="range" min="0.1" max="18" value="0.8" step="0.1"><small>Ênfase ao redor do cutoff</small></label>
+            <label class="range-control"><span><b>VIBRATO RATE</b><output id="vibrato-rate-value">5.4 Hz</output></span><input id="vibrato-rate" type="range" min="0.1" max="12" value="5.4" step="0.1"><small>Velocidade do LFO</small></label>
+            <label class="range-control"><span><b>VIBRATO DEPTH</b><output id="vibrato-depth-value">5.3</output></span><input id="vibrato-depth" type="range" min="0" max="30" value="5.3" step="0.1"><small>Profundidade em cents</small></label>
+          </div>
+        </section>
+
+        <section class="advanced-group">
+          <h2>ENVELOPE ADSR</h2>
+          <div class="advanced-grid four">
+            <label class="range-control"><span><b>ATTACK</b><output id="attack-value">18 ms</output></span><input id="attack" type="range" min="1" max="800" value="18" step="1"><small>Tempo de subida</small></label>
+            <label class="range-control"><span><b>DECAY</b><output id="decay-value">115 ms</output></span><input id="decay" type="range" min="1" max="2000" value="115" step="1"><small>Queda até sustain</small></label>
+            <label class="range-control"><span><b>SUSTAIN</b><output id="sustain-value">82%</output></span><input id="sustain" type="range" min="0" max="100" value="82"><small>Nível sustentado</small></label>
+            <label class="range-control"><span><b>RELEASE</b><output id="release-value">45 ms</output></span><input id="release" type="range" min="10" max="3000" value="45" step="1"><small>Tempo de soltura</small></label>
+          </div>
+        </section>
+
+        <section class="advanced-group">
+          <h2>EFEITOS</h2>
+          <div class="advanced-grid four">
+            <label class="range-control"><span><b>DISTORTION</b><output id="distortion-value">0%</output></span><input id="distortion" type="range" min="0" max="100" value="0"><small>Saturação / waveshaper</small></label>
+            <label class="range-control"><span><b>CHORUS</b><output id="chorus-value">0%</output></span><input id="chorus" type="range" min="0" max="100" value="0"><small>Espessura e largura</small></label>
+            <label class="range-control"><span><b>CHORUS RATE</b><output id="chorus-rate-value">0.25 Hz</output></span><input id="chorus-rate" type="range" min="0.05" max="5" value="0.25" step="0.05"><small>Velocidade do movimento</small></label>
+            <label class="range-control"><span><b>REVERB</b><output id="reverb-value">0%</output></span><input id="reverb" type="range" min="0" max="100" value="0"><small>Ambiência</small></label>
+            <label class="range-control"><span><b>REVERB DECAY</b><output id="reverb-decay-value">1.8 s</output></span><input id="reverb-decay" type="range" min="0.3" max="6" value="1.8" step="0.1"><small>Cauda da sala</small></label>
+            <label class="range-control"><span><b>DELAY</b><output id="delay-value">0%</output></span><input id="delay" type="range" min="0" max="100" value="0"><small>Eco em tempo real</small></label>
+            <label class="range-control"><span><b>DELAY TIME</b><output id="delay-time-value">280 ms</output></span><input id="delay-time" type="range" min="40" max="950" value="280" step="10"><small>Tempo entre repetições</small></label>
+            <label class="range-control"><span><b>FEEDBACK</b><output id="delay-feedback-value">28%</output></span><input id="delay-feedback" type="range" min="0" max="88" value="28"><small>Quantidade de repetição</small></label>
+          </div>
+        </section>
+      </div>
+    </details>
+
+    <footer class="footer"><button id="wake" type="button"><span>⏻</span><b>ATIVAR ÁUDIO</b></button><p>OSCILADORES + FILTROS + FX · SEM SAMPLES</p></footer>
   </main>
   <div id="rotate-overlay" class="rotate-overlay" role="status" aria-live="polite">
     <div class="rotate-icon" aria-hidden="true">↻</div>
