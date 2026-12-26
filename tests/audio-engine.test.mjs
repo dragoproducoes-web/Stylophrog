@@ -1,91 +1,91 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { StylophrogAudio, midiToFrequency } from '../src/audio-engine.js';
+import { FrogStylophoneAudio, midiToFrequency } from '../src/audio-engine.js';
 
-class FakeParam {
+class Param {
   constructor(value = 0) { this.value = value; this.events = []; }
-  setValueAtTime(v) { this.value = v; this.events.push(['set', v]); }
-  linearRampToValueAtTime(v) { this.value = v; this.events.push(['ramp', v]); }
-  exponentialRampToValueAtTime(v) { this.value = v; this.events.push(['exp', v]); }
-  cancelScheduledValues() { this.events.push(['cancel']); }
-  setTargetAtTime(v) { this.value = v; this.events.push(['target', v]); }
+  setValueAtTime(value, time) { this.value = value; this.events.push(['set', value, time]); }
+  setTargetAtTime(value, time, constant) { this.value = value; this.events.push(['target', value, time, constant]); }
+  linearRampToValueAtTime(value, time) { this.value = value; this.events.push(['linear', value, time]); }
+  exponentialRampToValueAtTime(value, time) { this.value = value; this.events.push(['exp', value, time]); }
+  cancelScheduledValues(time) { this.events.push(['cancel', time]); }
+  cancelAndHoldAtTime(time) { this.events.push(['hold', time]); }
 }
-class FakeNode {
+class Node {
   constructor() { this.connections = []; }
   connect(node) { this.connections.push(node); return node; }
   disconnect() { this.disconnected = true; }
 }
-class FakeOscillator extends FakeNode {
-  constructor() { super(); this.frequency = new FakeParam(440); this.detune = new FakeParam(); this.type = 'sine'; }
+class Oscillator extends Node {
+  constructor() { super(); this.frequency = new Param(440); this.detune = new Param(); this.type = 'sine'; }
   start() { this.started = true; }
   stop() { this.stopped = true; }
 }
-class FakeGain extends FakeNode { constructor() { super(); this.gain = new FakeParam(1); } }
-class FakeFilter extends FakeNode { constructor() { super(); this.frequency = new FakeParam(12000); this.Q = new FakeParam(0.7); this.type = 'lowpass'; } }
-class FakeDelay extends FakeNode { constructor() { super(); this.delayTime = new FakeParam(0.2); } }
+class Gain extends Node { constructor() { super(); this.gain = new Param(1); } }
+class Filter extends Node {
+  constructor() { super(); this.frequency = new Param(); this.Q = new Param(); this.type = 'lowpass'; }
+}
 class FakeAudioContext {
-  static instances = [];
   constructor() {
-    this.state = 'suspended'; this.currentTime = 0; this.destination = new FakeNode();
-    this.oscillators = []; this.gains = [];
-    FakeAudioContext.instances.push(this);
+    this.state = 'suspended'; this.currentTime = 0; this.destination = new Node();
+    this.oscillators = []; this.filters = []; this.gains = [];
   }
-  createGain() { const n = new FakeGain(); this.gains.push(n); return n; }
-  createBiquadFilter() { return new FakeFilter(); }
-  createDelay() { return new FakeDelay(); }
-  createOscillator() { const n = new FakeOscillator(); this.oscillators.push(n); return n; }
+  createOscillator() { const n = new Oscillator(); this.oscillators.push(n); return n; }
+  createGain() { const n = new Gain(); this.gains.push(n); return n; }
+  createBiquadFilter() { const n = new Filter(); this.filters.push(n); return n; }
+  createDynamicsCompressor() { return new Node(); }
+  createAnalyser() { const n = new Node(); n.fftSize = 0; return n; }
   async resume() { this.state = 'running'; }
   async close() { this.state = 'closed'; }
 }
 
-test('MIDI pitch maps to equal-tempered frequency', () => {
+test('MIDI notes map to equal-tempered frequencies', () => {
   assert.equal(midiToFrequency(69), 440);
   assert.ok(Math.abs(midiToFrequency(60) - 261.625565) < 0.001);
 });
 
-test('start creates audio graph and resumes suspended context', async () => {
-  const synth = new StylophrogAudio({ AudioContextClass: FakeAudioContext });
-  await synth.start();
+test('unlock creates a live audio graph and resumes a suspended context', async () => {
+  const synth = new FrogStylophoneAudio({ AudioContextClass: FakeAudioContext });
+  await synth.unlock();
   assert.equal(synth.context.state, 'running');
-  assert.ok(synth.context.destination);
+  assert.equal(synth.oscillators.length, 3, 'two tone oscillators plus one vibrato oscillator');
+  assert.ok(synth.filters.some(node => node.type === 'bandpass'), 'frog formants must be present');
+  assert.equal(synth.oscillators[1].connections[0], synth.subOscGain, 'sub oscillator must have its own level control');
+  assert.equal(synth.subOscGain.connections[0], synth.envelope, 'sub oscillator must enter the shared voice envelope');
+  assert.ok(synth.master.connections.length > 0, 'master output must connect to destination chain');
+  assert.equal(synth.analyser.fftSize, 1024, 'audio output must be measurable for signal diagnostics');
   await synth.destroy();
 });
 
-test('noteOn is monophonic and noteOff releases the current voice', async () => {
-  const synth = new StylophrogAudio({ AudioContextClass: FakeAudioContext });
-  await synth.start();
-  await synth.noteOn(440);
-  const first = synth.voice;
-  await synth.noteOn(660);
-  assert.equal(first.oscillator.stopped, true);
-  assert.equal(synth.voice.frequency, 660);
-  synth.noteOff();
-  assert.equal(synth.voice, null);
+test('touching the strip opens one sustained frog voice and release closes its envelope', async () => {
+  const synth = new FrogStylophoneAudio({ AudioContextClass: FakeAudioContext });
+  await synth.unlock();
+  synth.gateOn(440);
+  assert.deepEqual(synth.oscillators.map(osc => osc.started), [true, true, true]);
+  assert.ok(synth.envelope.gain.events.some(event => event[0] === 'exp'), 'attack envelope should ramp');
+  synth.gateOff();
+  assert.equal(synth.envelope.gain.events.at(-1)[0], 'target', 'release must schedule a real decay');
   await synth.destroy();
 });
 
-test('live controls update filter, delay, waveform and master gain', async () => {
-  const synth = new StylophrogAudio({ AudioContextClass: FakeAudioContext });
-  await synth.start();
-  synth.setWaveform('square');
-  synth.setCutoff(1800);
-  synth.setResonance(7);
-  synth.setDelay(0.42);
-  synth.setVolume(0.3);
-  assert.equal(synth.filter.frequency.value, 1800);
-  assert.equal(synth.filter.Q.value, 7);
-  assert.equal(synth.delay.delayTime.value, 0.42);
-  assert.equal(synth.master.gain.value, 0.3);
-  await synth.noteOn(440);
-  assert.equal(synth.voice.oscillator.type, 'square');
+test('glissando retunes the existing oscillators instead of spawning new voices', async () => {
+  const synth = new FrogStylophoneAudio({ AudioContextClass: FakeAudioContext });
+  await synth.unlock();
+  synth.gateOn(440);
+  const count = synth.context.oscillators.length;
+  synth.setPitch(660);
+  synth.setPitch(880);
+  assert.equal(synth.context.oscillators.length, count);
+  assert.ok(synth.oscillators[0].frequency.events.some(event => event[0] === 'target'));
+  assert.ok(Math.abs(synth.oscillators[0].frequency.value - 880) < 0.01);
   await synth.destroy();
 });
 
-test('noteOn resumes context again if iOS suspended it after startup', async () => {
-  const synth = new StylophrogAudio({ AudioContextClass: FakeAudioContext });
-  await synth.start();
+test('iOS-style context suspension is resumed on the next touch', async () => {
+  const synth = new FrogStylophoneAudio({ AudioContextClass: FakeAudioContext });
+  await synth.unlock();
   synth.context.state = 'suspended';
-  await synth.noteOn(440);
+  await synth.unlock();
   assert.equal(synth.context.state, 'running');
   await synth.destroy();
 });
