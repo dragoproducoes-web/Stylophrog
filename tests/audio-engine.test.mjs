@@ -25,11 +25,23 @@ class Gain extends Node { constructor() { super(); this.gain = new Param(1); } }
 class Filter extends Node {
   constructor() { super(); this.frequency = new Param(); this.Q = new Param(); this.type = 'lowpass'; }
 }
+
+class FakeMediaElement {
+  constructor() { this.plays = 0; this.attributes = {}; this.style = {}; }
+  setAttribute(name, value) { this.attributes[name] = value; }
+  play() { this.plays += 1; return Promise.resolve(); }
+}
+class FakeDocument {
+  constructor() { this.body = { children: [], append: element => this.body.children.push(element) }; this.audio = null; }
+  createElement(tag) { assert.equal(tag, 'audio'); this.audio = new FakeMediaElement(); return this.audio; }
+}
+
 class FakeAudioContext {
   constructor() {
     this.state = 'suspended'; this.currentTime = 0; this.destination = new Node();
     this.oscillators = []; this.filters = []; this.gains = [];
   }
+  createMediaStreamDestination() { const n = new Node(); n.stream = { id: 'fake-stream' }; this.mediaStreamDestination = n; return n; }
   createOscillator() { const n = new Oscillator(); this.oscillators.push(n); return n; }
   createGain() { const n = new Gain(); this.gains.push(n); return n; }
   createBiquadFilter() { const n = new Filter(); this.filters.push(n); return n; }
@@ -87,5 +99,25 @@ test('iOS-style context suspension is resumed on the next touch', async () => {
   synth.context.state = 'suspended';
   await synth.unlock();
   assert.equal(synth.context.state, 'running');
+  await synth.destroy();
+});
+test('iOS routes the audible master through a media stream played by an HTML audio element', async () => {
+  const documentObject = new FakeDocument();
+  const navigatorObject = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_4 like Mac OS X) AppleWebKit/605.1.15' };
+  const synth = new FrogStylophoneAudio({ AudioContextClass: FakeAudioContext, navigatorObject, documentObject });
+  await synth.unlock();
+  assert.ok(synth.context.mediaStreamDestination, 'iOS must create a MediaStream destination');
+  assert.equal(documentObject.body.children.length, 1, 'audio element must be attached to the document');
+  assert.equal(documentObject.audio.srcObject, synth.context.mediaStreamDestination.stream);
+  assert.ok(documentObject.audio.plays >= 1, 'HTML audio playback must be activated during unlock gesture');
+  assert.ok(synth.analyser.connections.includes(synth.context.mediaStreamDestination), 'analyser output must feed the media stream');
+  await synth.destroy();
+});
+
+test('non-iOS browsers retain the direct AudioContext destination', async () => {
+  const synth = new FrogStylophoneAudio({ AudioContextClass: FakeAudioContext, navigatorObject: { userAgent: 'Chrome desktop' }, documentObject: new FakeDocument() });
+  await synth.unlock();
+  assert.equal(synth.context.mediaStreamDestination, undefined);
+  assert.ok(synth.analyser.connections.includes(synth.context.destination));
   await synth.destroy();
 });
