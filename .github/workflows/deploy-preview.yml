@@ -1,9 +1,9 @@
-name: Deploy StyloFrog preview
+name: Deploy StyloFrog
 
 on:
   push:
     branches:
-      - feat/stylophrog-instrument
+      - main
   workflow_dispatch:
 
 permissions:
@@ -12,7 +12,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages-preview
+  group: github-pages
   cancel-in-progress: true
 
 jobs:
@@ -22,7 +22,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout preview branch
+      - name: Checkout main
         uses: actions/checkout@v4
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -30,6 +30,6 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
-      - name: Deploy preview
+      - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
