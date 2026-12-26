@@ -261,3 +261,29 @@ test('non-frog timbres retain their preset formant balance when croak is edited'
   assert.ok(synth.formantGainB.gain.value < 0.1);
   await synth.destroy();
 });
+
+test('releasing the keyboard gate does not change an independently held pitch bend', async () => {
+  const synth = new FrogStylophoneAudio({ AudioContextClass: FakeAudioContext });
+  await synth.unlock();
+  synth.gateOn(440);
+  synth.setPitchBend(1.5);
+  synth.gateOff();
+  assert.equal(synth.pitchBendSemitones, 1.5);
+  synth.gateOn(440);
+  assert.ok(Math.abs(synth.oscillators[0].frequency.value - 479.823) < 0.01);
+  await synth.destroy();
+});
+
+test('effect mix controls crossfade dry and wet paths', async () => {
+  const synth = new FrogStylophoneAudio({ AudioContextClass: FakeAudioContext });
+  await synth.unlock();
+  synth.setDistortion(0.7);
+  synth.setChorus(0.55);
+  synth.setReverb(0.4);
+  synth.setDelay(0.65);
+  assert.ok(Math.abs(synth.effects.distortion.dry.gain.value - 0.3) < 0.0001);
+  assert.ok(Math.abs(synth.effects.chorus.dry.gain.value - 0.45) < 0.0001);
+  assert.ok(Math.abs(synth.effects.reverb.dry.gain.value - 0.6) < 0.0001);
+  assert.ok(Math.abs(synth.effects.delay.dry.gain.value - 0.35) < 0.0001);
+  await synth.destroy();
+});

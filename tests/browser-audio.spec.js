@@ -113,6 +113,9 @@ test('left pitch pad and right keyboard keep independent simultaneous pointers',
   await expect(page.locator('#note-readout')).toHaveText('C3');
   await page.locator('#pitch-strip').dispatchEvent('pointerup', { pointerId: 11, pointerType: 'touch' });
   await expect(page.locator('#note-readout')).toHaveText('— —');
+  await expect(page.locator('#bend-value')).toHaveText('+2.0 st');
+  await pad.dispatchEvent('pointerup', { pointerId: 22, pointerType: 'touch' });
+  await expect(page.locator('#bend-value')).toHaveText('0.0 st');
 });
 
 test('advanced synthesis panel exposes oscillator, filter, envelope and all four effects', async ({ page }) => {
