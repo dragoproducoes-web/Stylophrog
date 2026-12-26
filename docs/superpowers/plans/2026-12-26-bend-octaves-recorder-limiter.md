@@ -11,3 +11,11 @@
 
 ## Verificação física pendente
 No Safari do iPhone: multitouch real, Bend em sensibilidades diferentes, gravação de 10–20 s, playback, Salvar em Arquivos/Compartilhar e saída em volume moderado.
+
+
+## Resultado automatizado
+- 21/21 testes unitários passaram.
+- 13/13 testes Playwright passaram, incluindo gravação real do master no Chromium e persistência da tomada na biblioteca local.
+- `node --check src/main.js` e `node --check src/audio-engine.js` passaram.
+- Run: https://github.com/dragoproducoes-web/Stylophrog/actions/runs/51982520320
+- PR #6 permanece draft e não foi integrado à `main`; teste físico no iPhone ainda é necessário.
