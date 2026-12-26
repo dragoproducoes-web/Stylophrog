@@ -64,3 +64,15 @@ test('portrait viewport displays a rotate-device prompt', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#rotate-overlay')).toBeVisible();
 });
+
+test('pitch bend wheel returns to zero when the finger is released', async ({ page }) => {
+  await page.goto('/');
+  const wheel = page.locator('#pitch-bend');
+  await wheel.evaluate(el => {
+    el.value = '100';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+  });
+  await expect(page.locator('#bend-value')).toHaveText('0.0 st');
+  await expect(wheel).toHaveValue('0');
+});
