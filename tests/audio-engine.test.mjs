@@ -84,7 +84,7 @@ test('touching the strip opens one sustained frog voice and release closes its e
   await synth.unlock();
   synth.gateOn(440);
   assert.deepEqual(synth.oscillators.map(osc => osc.started), [true, true, true]);
-  assert.ok(synth.envelope.gain.events.some(event => event[0] === 'exp'), 'attack envelope should ramp');
+  assert.ok(synth.envelope.gain.events.some(event => event[0] === 'linear'), 'ADSR attack should ramp linearly to the peak');
   synth.gateOff();
   assert.equal(synth.envelope.gain.events.at(-1)[0], 'target', 'release must schedule a real decay');
   await synth.destroy();
