@@ -116,7 +116,10 @@ test('left pitch pad and right keyboard keep independent simultaneous pointers',
 
   // Start another note while the left-hand bend is still held.
   await page.locator('#keys [data-midi="48"]').dispatchEvent('pointerdown', {
-    pointerId: 12, pointerType: 'touch'
+    pointerId: 12,
+    pointerType: 'touch',
+    clientX: keyBounds.x + keyBounds.width / 2,
+    clientY: keyBounds.y + keyBounds.height * 0.8
   });
   await expect(page.locator('#note-readout')).toHaveText('C3');
 
