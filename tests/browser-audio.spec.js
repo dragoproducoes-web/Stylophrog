@@ -93,3 +93,72 @@ test('releasing the keyboard also recenters an in-progress pitch bend', async ({
   await expect(page.locator('#bend-value')).toHaveText('0.0 st');
   await expect(wheel).toHaveValue('0');
 });
+
+test('pitch bend is a round left-side pad with vertical-only spring-return movement', async ({ page }) => {
+  await page.goto('/');
+  const pad = page.locator('#pitch-bend-pad');
+  const padBounds = await pad.boundingBox();
+  const keyboardBounds = await page.locator('#pitch-strip').boundingBox();
+  expect(Math.abs(padBounds.width - padBounds.height)).toBeLessThan(1);
+  expect(padBounds.x + padBounds.width).toBeLessThan(keyboardBounds.x);
+  await page.mouse.move(padBounds.x + padBounds.width / 2, padBounds.y + padBounds.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(padBounds.x + padBounds.width / 2 + 15, padBounds.y + padBounds.height / 2, { steps: 2 });
+  await expect(page.locator('#bend-value')).toHaveText('0.0 st');
+  await page.mouse.move(padBounds.x + padBounds.width / 2 + 15, padBounds.y + padBounds.height / 2 - 24, { steps: 4 });
+  await expect(page.locator('#bend-value')).toHaveText('+2.0 st');
+  await page.mouse.up();
+  await expect(page.locator('#bend-value')).toHaveText('0.0 st');
+});
+
+test('left pitch pad and right keyboard keep independent simultaneous pointers', async ({ page }) => {
+  await page.goto('/');
+  const first = page.locator('#keys [data-midi="48"]');
+  const keyBounds = await first.boundingBox();
+  const pad = page.locator('#pitch-bend-pad');
+  const padBounds = await pad.boundingBox();
+  await page.evaluate(({ key, wheel }) => {
+    const keyTarget = document.elementFromPoint(key.x, key.y);
+    keyTarget.dispatchEvent(new PointerEvent('pointerdown', {
+      bubbles: true, pointerId: 11, pointerType: 'touch', clientX: key.x, clientY: key.y
+    }));
+    const wheelTarget = document.querySelector('#pitch-bend-pad');
+    wheelTarget.dispatchEvent(new PointerEvent('pointerdown', {
+      bubbles: true, pointerId: 22, pointerType: 'touch', clientX: wheel.x, clientY: wheel.y
+    }));
+    wheelTarget.dispatchEvent(new PointerEvent('pointermove', {
+      bubbles: true, pointerId: 22, pointerType: 'touch', clientX: wheel.x, clientY: wheel.y - 24
+    }));
+  }, {
+    key: { x: keyBounds.x + keyBounds.width / 2, y: keyBounds.y + keyBounds.height * 0.8 },
+    wheel: { x: padBounds.x + padBounds.width / 2, y: padBounds.y + padBounds.height / 2 }
+  });
+  await expect(page.locator('#note-readout')).toHaveText('C3');
+  await expect(page.locator('#bend-value')).toHaveText('+2.0 st');
+  await pad.dispatchEvent('pointerup', { pointerId: 22, pointerType: 'touch' });
+  await expect(page.locator('#bend-value')).toHaveText('0.0 st');
+  await expect(page.locator('#note-readout')).toHaveText('C3');
+  await page.locator('#pitch-strip').dispatchEvent('pointerup', { pointerId: 11, pointerType: 'touch' });
+  await expect(page.locator('#note-readout')).toHaveText('— —');
+});
+
+test('advanced synthesis panel exposes oscillator, filter, envelope and all four effects', async ({ page }) => {
+  await page.goto('/');
+  const panel = page.locator('#advanced-synthesis');
+  await expect(panel).not.toHaveAttribute('open', '');
+  await page.locator('#advanced-synthesis summary').click();
+  await expect(panel).toHaveAttribute('open', '');
+  await expect(page.locator('#timbre-preset option')).toHaveCount(6);
+  await page.locator('#timbre-preset').selectOption('brass');
+  await expect(page.locator('#waveform')).toHaveValue('sawtooth');
+  await page.locator('#waveform').selectOption('sine');
+  await page.locator('#filter-type').selectOption('highpass');
+  await page.locator('#distortion').fill('65');
+  await page.locator('#chorus').fill('40');
+  await page.locator('#reverb').fill('35');
+  await page.locator('#delay').fill('50');
+  await expect(page.locator('#distortion-value')).toHaveText('65%');
+  await expect(page.locator('#chorus-value')).toHaveText('40%');
+  await expect(page.locator('#reverb-value')).toHaveText('35%');
+  await expect(page.locator('#delay-value')).toHaveText('50%');
+});
