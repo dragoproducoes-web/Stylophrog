@@ -46,11 +46,6 @@
             <span class="pad-up" aria-hidden="true">▲</span>
             <span class="pad-down" aria-hidden="true">▼</span>
           </div>
-          <label class="bend-range control compact">
-            <span><b>ALCANCE</b><output id="bend-range-value">±2 st</output></span>
-            <input id="bend-range" type="range" min="1" max="24" value="2" step="1" aria-label="Extensão do pitch bend em semitons">
-          </label>
-          <label class="bend-sensitivity control compact"><span><b>SENSIBILIDADE</b><output id="bend-sensitivity-value">35%</output></span><input id="bend-sensitivity" type="range" min="10" max="100" value="35" step="5" aria-label="Sensibilidade do movimento do pitch bend"></label>
         </section>
         <div class="keyboard-frame">
           <div class="octave-labels"><span>OITAVA 3</span><span>OITAVA 4</span></div>
@@ -59,6 +54,10 @@
             <div class="touch-cursor" id="touch-cursor"></div>
           </div>
         </div>
+      </div>
+      <div class="bend-controls-row">
+        <label class="bend-range control compact"><span><b>ALCANCE DO BEND</b><output id="bend-range-value">±2 st</output></span><input id="bend-range" type="range" min="1" max="24" value="2" step="1" aria-label="Extensão do pitch bend em semitons"></label>
+        <label class="bend-sensitivity control compact"><span><b>SENSIBILIDADE DO MOVIMENTO</b><output id="bend-sensitivity-value">35%</output></span><input id="bend-sensitivity" type="range" min="10" max="100" value="35" step="5" aria-label="Sensibilidade do movimento do pitch bend"></label>
       </div>
       <p class="hint"><span>●</span> Mão direita: notas. Mão esquerda: pitch bend vertical. Solte o bend para centralizar.</p>
     </section>
