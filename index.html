@@ -34,7 +34,8 @@
     </section>
 
     <section class="play-area">
-      <div class="section-heading"><span>CHROMATIC TOUCH KEYBOARD</span><span>C3 — B4 · 24 SEMITONS</span></div>
+      <div id="keyboard-range-label" class="section-heading"><span>CHROMATIC TOUCH KEYBOARD</span><span>C3 — B4 · 24 SEMITONS</span></div>
+      <div class="octave-selector"><label for="octave-select">REGISTRO</label><select id="octave-select" aria-label="Selecionar oitava inicial"><option value="1">C1 — B2</option><option value="2">C2 — B3</option><option value="3" selected>C3 — B4</option><option value="4">C4 — B5</option><option value="5">C5 — B6</option><option value="6">C6 — B7</option><option value="7">C7 — B8</option></select></div>
       <div class="keyboard-play-row">
         <section class="bend-column" aria-label="Pitch bend vertical">
           <div class="bend-title">PITCH</div>
@@ -45,10 +46,6 @@
             <span class="pad-up" aria-hidden="true">▲</span>
             <span class="pad-down" aria-hidden="true">▼</span>
           </div>
-          <label class="bend-range control compact">
-            <span><b>ALCANCE</b><output id="bend-range-value">±2 st</output></span>
-            <input id="bend-range" type="range" min="1" max="24" value="2" step="1" aria-label="Extensão do pitch bend em semitons">
-          </label>
         </section>
         <div class="keyboard-frame">
           <div class="octave-labels"><span>OITAVA 3</span><span>OITAVA 4</span></div>
@@ -58,7 +55,18 @@
           </div>
         </div>
       </div>
+      <div class="bend-controls-row">
+        <label class="bend-range control compact"><span><b>ALCANCE DO BEND</b><output id="bend-range-value">±2 st</output></span><input id="bend-range" type="range" min="1" max="24" value="2" step="1" aria-label="Extensão do pitch bend em semitons"></label>
+        <label class="bend-sensitivity control compact"><span><b>SENSIBILIDADE DO MOVIMENTO</b><output id="bend-sensitivity-value">35%</output></span><input id="bend-sensitivity" type="range" min="10" max="100" value="35" step="5" aria-label="Sensibilidade do movimento do pitch bend"></label>
+      </div>
       <p class="hint"><span>●</span> Mão direita: notas. Mão esquerda: pitch bend vertical. Solte o bend para centralizar.</p>
+    </section>
+
+    <section class="recorder-panel" aria-label="Gravador de áudio">
+      <div class="section-heading"><span>GRAVADOR MASTER</span><span>CAPTURA DA SAÍDA FINAL</span></div>
+      <div class="recorder-controls"><button id="record-toggle" type="button">● REC</button><span id="recording-status" role="status">PRONTO PARA GRAVAR</span></div>
+      <audio id="recording-player" controls preload="none" aria-label="Reproduzir gravação"></audio>
+      <div id="recordings-list" class="recordings-list"><p class="recordings-empty">Nenhuma gravação salva ainda.</p></div>
     </section>
 
     <section class="frog-controls" aria-label="Controles principais do timbre">

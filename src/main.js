@@ -1,7 +1,10 @@
 import { FrogStylophoneAudio, midiToFrequency } from './audio-engine.js';
+import { AudioRecorder, RecordingLibrary, recordingFilename } from './recording.js';
 
 const $ = selector => document.querySelector(selector);
 const synth = new FrogStylophoneAudio();
+const recordingLibrary = new RecordingLibrary();
+let audioRecorder = null, isRecording = false, selectedOctave = 3, lastRecordingUrl = null;
 const strip = $('#pitch-strip');
 const keys = $('#keys');
 const cursor = $('#touch-cursor');
@@ -29,7 +32,8 @@ function noteName(midi) {
 function renderKeys() {
   keys.replaceChildren();
   let whiteIndex = 0;
-  for (let midi = 48; midi <= 71; midi += 1) {
+  const firstMidi = (selectedOctave + 1) * 12;
+  for (let midi = firstMidi; midi < firstMidi + 24; midi += 1) {
     const pitchClass = midi % 12;
     const natural = naturalPitchClasses.has(pitchClass);
     const key = document.createElement('button');
@@ -52,6 +56,13 @@ function renderKeys() {
   }
 }
 
+function updateOctaveLabels() {
+  const lastOctave = selectedOctave + 1;
+  $('#keyboard-range-label span:last-child').textContent = `C${selectedOctave} — B${lastOctave} · 24 SEMITONS`;
+  $('.octave-labels').innerHTML = `<span>OITAVA ${selectedOctave}</span><span>OITAVA ${lastOctave}</span>`;
+  $('#pitch-strip').setAttribute('aria-label', `Teclado cromático de duas oitavas, C${selectedOctave} a B${lastOctave}. Toque e deslize pelas teclas brancas e pretas. Solte para silenciar.`);
+}
+$('#octave-select').addEventListener('change', event => { synth.gateOff(); activeMidi = -1; showNote(-1); selectedOctave = Number(event.target.value); renderKeys(); updateOctaveLabels(); });
 function setStatus(message, ready = false, error = false) {
   statusText.textContent = message;
   statusLed.classList.toggle('ready', ready);
@@ -169,9 +180,10 @@ strip.addEventListener('lostpointercapture', releaseKeyboard);
 // Only the vertical coordinate changes pitch; horizontal motion is ignored.
 function updateBendFromPosition(clientY) {
   const rect = bendPad.getBoundingClientRect();
-  const maxTravel = Math.max(10, rect.height * 0.22);
+  const maxTravel = Math.max(20, rect.height * 0.27);
   bendOffset = Math.max(-maxTravel, Math.min(maxTravel, clientY - rect.top - rect.height / 2));
-  const semitones = -(bendOffset / maxTravel) * synth.settings.pitchBendRange;
+  const sensitivity = Number($('#bend-sensitivity').value) / 100;
+  const semitones = -(bendOffset / maxTravel) * synth.settings.pitchBendRange * sensitivity;
   synth.setPitchBend(semitones);
   bendCap.style.setProperty('--bend-offset', bendOffset + 'px');
   bendValue.textContent = (semitones > 0 ? '+' : '') + semitones.toFixed(1) + ' st';
@@ -212,8 +224,8 @@ bendPad.addEventListener('lostpointercapture', releaseBend);
 bendPad.addEventListener('keydown', event => {
   const range = synth.settings.pitchBendRange;
   let next = synth.pitchBendSemitones;
-  if (event.key === 'ArrowUp') next = Math.min(range, next + 0.5);
-  else if (event.key === 'ArrowDown') next = Math.max(-range, next - 0.5);
+  if (event.key === 'ArrowUp') next = Math.min(range, next + 0.1);
+  else if (event.key === 'ArrowDown') next = Math.max(-range, next - 0.1);
   else if (event.key === 'Home') next = 0;
   else return;
   event.preventDefault();
@@ -223,6 +235,10 @@ bendPad.addEventListener('keydown', event => {
   if (activeMidi >= 0) showNote(activeMidi);
 });
 
+$('#bend-sensitivity').addEventListener('input', () => {
+  $('#bend-sensitivity-value').textContent = `${$('#bend-sensitivity').value}%`;
+  if (bendPointer !== null) { const rect = bendPad.getBoundingClientRect(); updateBendFromPosition(rect.top + rect.height / 2 + bendOffset); } else centerBend();
+});
 $('#bend-range').addEventListener('input', event => {
   const range = synth.setPitchBendRange(Number(event.target.value));
   $('#bend-range-value').textContent = '±' + range + ' st';
@@ -380,11 +396,19 @@ $('#wobble').addEventListener('input', event => {
   $id('vibrato-depth').value = synth.settings.vibratoDepth;
   updateAdvancedReadouts();
 });
-$('#volume').addEventListener('input', event => {
-  const value = Number(event.target.value);
-  synth.setVolume(value / 100);
-  $('#volume-value').textContent = value + '%';
-});
+$('#volume').addEventListener('input', event => { const value = Number(event.target.value); synth.setVolume(value / 100); $('#volume-value').textContent = value + '%'; });
+function formatTakeDuration(seconds) { const total = Math.max(0, Math.floor(seconds)); return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`; }
+function releaseRecordingUrl() { if (lastRecordingUrl) URL.revokeObjectURL(lastRecordingUrl); lastRecordingUrl = null; }
+async function renderRecordingLibrary() {
+ const list=$('#recordings-list'),takes=await recordingLibrary.list(); list.replaceChildren();
+ if(!takes.length){const empty=document.createElement('p');empty.className='recordings-empty';empty.textContent='Nenhuma gravação salva ainda.';list.append(empty);return;}
+ for(const take of takes){const item=document.createElement('article');item.className='recording-item';const info=document.createElement('div');info.className='recording-info';const title=document.createElement('strong');title.textContent=take.name;const meta=document.createElement('small');meta.textContent=`${formatTakeDuration(take.duration)} · ${(take.blob.size/1024).toFixed(0)} KB · ${take.mimeType}`;info.append(title,meta);const actions=document.createElement('div');actions.className='recording-actions';
+ const play=document.createElement('button');play.type='button';play.textContent='▶';play.setAttribute('aria-label',`Reproduzir ${take.name}`);play.addEventListener('click',()=>{releaseRecordingUrl();lastRecordingUrl=URL.createObjectURL(take.blob);$('#recording-player').src=lastRecordingUrl;$('#recording-player').play().catch(error=>setStatus(`ERRO AO REPRODUZIR: ${error.message}`,false,true));});
+ const save=document.createElement('button');save.type='button';save.textContent='SALVAR / COMPARTILHAR';save.addEventListener('click',()=>exportTake(take));
+ const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label',`Apagar ${take.name}`);remove.addEventListener('click',async()=>{await recordingLibrary.delete(take.id);await renderRecordingLibrary();});actions.append(play,save,remove);item.append(info,actions);list.append(item);}
+}
+async function exportTake(take){const file=new File([take.blob],take.name,{type:take.mimeType});try{if(navigator.share&&navigator.canShare?.({files:[file]}))await navigator.share({files:[file],title:take.name});else{const url=URL.createObjectURL(take.blob),a=document.createElement('a');a.href=url;a.download=take.name;a.rel='noopener';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);}}catch(error){if(error.name!=='AbortError')setStatus(`FALHA AO EXPORTAR: ${error.message}`,false,true);}}
+$('#record-toggle').addEventListener('click',async()=>{const button=$('#record-toggle');try{if(!isRecording){await activateAudio();if(!synth.mediaStreamDestination?.stream)throw new Error('Este navegador não oferece uma saída de áudio capturável.');audioRecorder=new AudioRecorder(synth.mediaStreamDestination.stream);await audioRecorder.start();isRecording=true;button.textContent='■ PARAR';button.classList.add('recording');$('#recording-status').textContent='GRAVANDO MASTER';}else{const take=await audioRecorder.stop();isRecording=false;button.textContent='● REC';button.classList.remove('recording');$('#recording-status').textContent='GRAVAÇÃO FINALIZADA';const name=recordingFilename(take.mimeType);await recordingLibrary.add({...take,id:globalThis.crypto?.randomUUID?.()||`${Date.now()}`,name,createdAt:Date.now()});await renderRecordingLibrary();releaseRecordingUrl();lastRecordingUrl=URL.createObjectURL(take.blob);$('#recording-player').src=lastRecordingUrl;}}catch(error){isRecording=false;button.textContent='● REC';button.classList.remove('recording');$('#recording-status').textContent='ERRO NA GRAVAÇÃO';setStatus(error.message,false,true);}});
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
@@ -398,6 +422,9 @@ document.addEventListener('visibilitychange', () => {
 });
 
 renderKeys();
+updateOctaveLabels();
+$('#bend-sensitivity-value').textContent = `${$('#bend-sensitivity').value}%`;
+renderRecordingLibrary().catch(error => console.warn('Biblioteca de gravações indisponível:', error));
 setTuning(440);
 syncAdvancedControls();
 setStatus('TOQUE PARA ATIVAR');

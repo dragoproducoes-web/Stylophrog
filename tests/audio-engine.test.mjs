@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FrogStylophoneAudio, midiToFrequency } from '../src/audio-engine.js';
+import { supportedRecordingMime, recordingFilename } from '../src/recording.js';
 
 class Param {
   constructor(value = 0) { this.value = value; this.events = []; }
@@ -127,8 +128,9 @@ test('iOS routes the audible master through a media stream played by an HTML aud
 test('non-iOS browsers retain the direct AudioContext destination', async () => {
   const synth = new FrogStylophoneAudio({ AudioContextClass: FakeAudioContext, navigatorObject: { userAgent: 'Chrome desktop' }, documentObject: new FakeDocument() });
   await synth.unlock();
-  assert.equal(synth.context.mediaStreamDestination, undefined);
+  assert.ok(synth.context.mediaStreamDestination, 'all platforms expose a capturable master stream');
   assert.ok(synth.analyser.connections.includes(synth.context.destination));
+  assert.ok(synth.analyser.connections.includes(synth.context.mediaStreamDestination));
   await synth.destroy();
 });
 
@@ -287,3 +289,11 @@ test('effect mix controls crossfade dry and wet paths', async () => {
   assert.ok(Math.abs(synth.effects.delay.dry.gain.value - 0.35) < 0.0001);
   await synth.destroy();
 });
+
+
+test('master output includes a final -1 dBFS safety ceiling after master gain',async()=>{const synth=new FrogStylophoneAudio({AudioContextClass:FakeAudioContext});await synth.unlock();assert.ok(synth.limiter);assert.equal(synth.limiter.oversample,'4x');assert.ok(synth.limiter.curve.length>=65536);const ceiling=10**(-1/20);assert.ok(Math.abs(synth.limiter.curve.at(-1)-ceiling)<0.0001);assert.ok(Math.abs(synth.limiter.curve[0]+ceiling)<0.0001);assert.ok(synth.master.connections.includes(synth.limiter));await synth.destroy();});
+
+test('recording format follows browser MediaRecorder support and gets a matching file extension',()=>{class Recorder{static isTypeSupported(type){return type==='audio/mp4';}}assert.equal(supportedRecordingMime(Recorder),'audio/mp4');assert.ok(recordingFilename('audio/mp4').endsWith('.m4a'));assert.ok(recordingFilename('audio/webm;codecs=opus').endsWith('.webm'));assert.throws(()=>supportedRecordingMime(null),/MediaRecorder/);});
+
+
+test('master gain has a conservative maximum in addition to the final peak ceiling',async()=>{const synth=new FrogStylophoneAudio({AudioContextClass:FakeAudioContext});await synth.unlock();synth.setVolume(1);assert.equal(synth.settings.volume,0.75);assert.equal(synth.master.gain.value,0.75);synth.setVolume(-1);assert.equal(synth.settings.volume,0);await synth.destroy();});
