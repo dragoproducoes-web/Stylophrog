@@ -92,6 +92,7 @@ test('left pitch pad and right keyboard keep independent simultaneous pointers',
   const pad = page.locator('#pitch-bend-pad');
   const padBounds = await pad.boundingBox();
 
+  await page.locator('#bend-sensitivity').fill('100');
   await page.evaluate(({ key, wheel }) => {
     document.elementFromPoint(key.x, key.y).dispatchEvent(new PointerEvent('pointerdown', {
       bubbles: true, pointerId: 11, pointerType: 'touch', clientX: key.x, clientY: key.y

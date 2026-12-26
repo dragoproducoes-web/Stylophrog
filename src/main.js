@@ -180,7 +180,7 @@ strip.addEventListener('lostpointercapture', releaseKeyboard);
 // Only the vertical coordinate changes pitch; horizontal motion is ignored.
 function updateBendFromPosition(clientY) {
   const rect = bendPad.getBoundingClientRect();
-  const maxTravel = Math.max(20, rect.height * 0.38);
+  const maxTravel = Math.max(20, rect.height * 0.27);
   bendOffset = Math.max(-maxTravel, Math.min(maxTravel, clientY - rect.top - rect.height / 2));
   const sensitivity = Number($('#bend-sensitivity').value) / 100;
   const semitones = -(bendOffset / maxTravel) * synth.settings.pitchBendRange * sensitivity;

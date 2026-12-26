@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FrogStylophoneAudio, midiToFrequency } from '../src/audio-engine.js';
+import { supportedRecordingMime, recordingFilename } from '../src/recording.js';
 
 class Param {
   constructor(value = 0) { this.value = value; this.events = []; }
@@ -291,3 +292,5 @@ test('effect mix controls crossfade dry and wet paths', async () => {
 
 
 test('master output includes a final -1 dBFS safety ceiling after master gain',async()=>{const synth=new FrogStylophoneAudio({AudioContextClass:FakeAudioContext});await synth.unlock();assert.ok(synth.limiter);assert.equal(synth.limiter.oversample,'4x');assert.ok(synth.limiter.curve.length>=65536);const ceiling=10**(-1/20);assert.ok(Math.abs(synth.limiter.curve.at(-1)-ceiling)<0.0001);assert.ok(Math.abs(synth.limiter.curve[0]+ceiling)<0.0001);assert.ok(synth.master.connections.includes(synth.limiter));await synth.destroy();});
+
+test('recording format follows browser MediaRecorder support and gets a matching file extension',()=>{class Recorder{static isTypeSupported(type){return type==='audio/mp4';}}assert.equal(supportedRecordingMime(Recorder),'audio/mp4');assert.match(recordingFilename('audio/mp4'),/\\.m4a$/);assert.match(recordingFilename('audio/webm;codecs=opus'),/\\.webm$/);assert.throws(()=>supportedRecordingMime(null),/MediaRecorder/);});
