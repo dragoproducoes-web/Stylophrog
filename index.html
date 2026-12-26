@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101712">
+  <meta name="description" content="StyloFrog — stylophone digital com timbre de sapo sintetizado em tempo real.">
+  <title>StyloFrog — Frog Voice Stylophone</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="instrument" aria-label="StyloFrog">
+    <header class="header">
+      <div class="brand">
+        <div class="frog" aria-hidden="true"><span></span><span></span><i></i></div>
+        <div><h1>STYLO<span>FROG</span></h1><p>FROG VOICE · POCKET INSTRUMENT</p></div>
+      </div>
+      <div class="status" aria-live="polite"><i id="status-led"></i><span id="status-text">TOQUE PARA ATIVAR</span></div>
+    </header>
+    <section class="screen" aria-label="Visor de notas">
+      <div><small>NOTA</small><strong id="note-readout">— —</strong></div>
+      <div class="screen-right"><small>FREQUÊNCIA</small><strong id="hz-readout">— Hz</strong></div>
+      <div class="screen-meter"><span id="meter"></span></div>
+    </section>
+    <section class="play-area">
+      <div class="section-heading"><span>METAL TOUCH STRIP</span><span>TOQUE · SEGURE · DESLIZE</span></div>
+      <div class="octave-row">
+        <button id="octave-down" type="button" aria-label="Diminuir oitava">−</button>
+        <div>OITAVA <strong id="octave">3</strong></div>
+        <button id="octave-up" type="button" aria-label="Aumentar oitava">+</button>
+      </div>
+      <div class="strip-wrap">
+        <div id="pitch-strip" class="pitch-strip" role="application" aria-label="Toque e deslize pelas doze notas cromáticas. Solte para silenciar." tabindex="0">
+          <div class="strip-glow"></div><div class="keys" id="keys"></div><div class="touch-cursor" id="touch-cursor"></div>
+        </div>
+      </div>
+      <p class="hint"><span>●</span> O primeiro toque já liga o áudio. Não precisa apertar POWER.</p>
+    </section>
+    <section class="frog-controls" aria-label="Controles do timbre">
+      <div class="section-heading"><span>FROG CHARACTER</span><span>AJUSTE AO VIVO</span></div>
+      <label class="control"><span><b>GRUNHIDO</b><output id="croak-value">62%</output></span><input id="croak" type="range" min="0" max="100" value="62"><small>Corpo e nasalidade do sapo</small></label>
+      <label class="control"><span><b>TREMOR</b><output id="wobble-value">18%</output></span><input id="wobble" type="range" min="0" max="100" value="18"><small>Oscilação de afinação</small></label>
+      <label class="control"><span><b>VOLUME</b><output id="volume-value">72%</output></span><input id="volume" type="range" min="0" max="100" value="72"><small>Saída principal</small></label>
+    </section>
+    <footer class="footer">
+      <button id="wake" type="button"><span>⏻</span><b>ATIVAR ÁUDIO</b></button>
+      <p>OSCILADORES + FORMANTES · SEM SAMPLES</p>
+    </footer>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
