@@ -90,34 +90,44 @@ test('left pitch pad and right keyboard keep independent simultaneous pointers',
   const keyBounds = await first.boundingBox();
   const pad = page.locator('#pitch-bend-pad');
   const padBounds = await pad.boundingBox();
+
   await page.evaluate(({ key, wheel }) => {
-    const keyTarget = document.elementFromPoint(key.x, key.y);
-    keyTarget.dispatchEvent(new PointerEvent('pointerdown', {
+    document.elementFromPoint(key.x, key.y).dispatchEvent(new PointerEvent('pointerdown', {
       bubbles: true, pointerId: 11, pointerType: 'touch', clientX: key.x, clientY: key.y
     }));
-    const wheelTarget = document.querySelector('#pitch-bend-pad');
-    wheelTarget.dispatchEvent(new PointerEvent('pointerdown', {
+    document.querySelector('#pitch-bend-pad').dispatchEvent(new PointerEvent('pointerdown', {
       bubbles: true, pointerId: 22, pointerType: 'touch', clientX: wheel.x, clientY: wheel.y
     }));
-    wheelTarget.dispatchEvent(new PointerEvent('pointermove', {
+    document.querySelector('#pitch-bend-pad').dispatchEvent(new PointerEvent('pointermove', {
       bubbles: true, pointerId: 22, pointerType: 'touch', clientX: wheel.x, clientY: wheel.y - 24
     }));
   }, {
     key: { x: keyBounds.x + keyBounds.width / 2, y: keyBounds.y + keyBounds.height * 0.8 },
     wheel: { x: padBounds.x + padBounds.width / 2, y: padBounds.y + padBounds.height / 2 }
   });
+
   await expect(page.locator('#note-readout')).toHaveText('C3');
   await expect(page.locator('#bend-value')).toHaveText('+2.0 st');
-  await pad.dispatchEvent('pointerup', { pointerId: 22, pointerType: 'touch' });
-  await expect(page.locator('#bend-value')).toHaveText('0.0 st');
-  await expect(page.locator('#note-readout')).toHaveText('C3');
+
+  // Releasing the right-hand key must not cancel the left-hand bend.
   await page.locator('#pitch-strip').dispatchEvent('pointerup', { pointerId: 11, pointerType: 'touch' });
   await expect(page.locator('#note-readout')).toHaveText('— —');
   await expect(page.locator('#bend-value')).toHaveText('+2.0 st');
+
+  // Start another note while the left-hand bend is still held.
+  await page.locator('#keys [data-midi="48"]').dispatchEvent('pointerdown', {
+    pointerId: 12, pointerType: 'touch'
+  });
+  await expect(page.locator('#note-readout')).toHaveText('C3');
+
+  // Releasing the left-hand bend must not release the right-hand note.
   await pad.dispatchEvent('pointerup', { pointerId: 22, pointerType: 'touch' });
   await expect(page.locator('#bend-value')).toHaveText('0.0 st');
-});
+  await expect(page.locator('#note-readout')).toHaveText('C3');
 
+  await page.locator('#pitch-strip').dispatchEvent('pointerup', { pointerId: 12, pointerType: 'touch' });
+  await expect(page.locator('#note-readout')).toHaveText('— —');
+});
 test('advanced synthesis panel exposes oscillator, filter, envelope and all four effects', async ({ page }) => {
   await page.goto('/');
   const panel = page.locator('#advanced-synthesis');
