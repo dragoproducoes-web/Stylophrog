@@ -48,3 +48,31 @@ button{font:inherit;cursor:pointer}.footer button{display:flex;align-items:cente
 @media(max-width:720px) and (orientation:landscape){body{padding:3px}.instrument{padding:8px 10px;border-radius:12px}.header{margin-bottom:6px}.frog{width:30px;height:26px}.frog span{width:12px;height:13px}.frog i{height:16px}h1{font-size:20px}.brand p{font-size:6px}.top-panel{grid-template-columns:minmax(0,1fr) 110px;gap:8px}.screen{min-height:68px;padding:8px 12px 13px}.screen strong{font-size:30px}.screen-right strong{font-size:14px}.rotary-knob{width:48px;height:48px}.knob-face{inset:5px}.knob-face:after{height:10px;transform-origin:1.5px 18px}.play-area{margin-top:8px}.pitch-strip{height:clamp(94px,27vh,135px)}.bend-panel{margin-top:6px;padding:5px 8px;grid-template-columns:minmax(0,1fr) 160px}.frog-controls{margin-top:7px}.control{padding:5px 8px}.control small{display:none}.control-bank{gap:6px}.footer{margin-top:7px;padding-top:6px}.hint{font-size:7px}}
 @media(max-height:360px) and (orientation:landscape){.pitch-strip{height:90px}.section-heading{margin-bottom:4px}.frog-controls .section-heading{display:none}.footer p{font-size:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+@media(max-height:500px) and (orientation:landscape){
+  body{padding:2px}
+  .instrument{padding:7px 12px;border-radius:10px}
+  .header{margin-bottom:5px}
+  .top-panel{grid-template-columns:minmax(0,1fr) 104px;gap:8px}
+  .screen{min-height:58px;padding:6px 11px 12px}
+  .screen strong{font-size:29px}
+  .screen-right strong{font-size:13px}
+  .rotary-knob{width:46px;height:46px}
+  .knob-face{inset:5px}
+  .knob-face:after{height:9px;transform-origin:1.5px 17px}
+  .play-area{margin-top:5px}
+  .section-heading{margin-bottom:4px}
+  .octave-labels{margin-bottom:2px}
+  .keyboard-frame{padding:5px}
+  .pitch-strip{height:92px}
+  .bend-panel{margin-top:4px;padding:3px 8px;grid-template-columns:minmax(0,1fr) 150px}
+  .bend-wheel{height:13px;margin:1px 0 0}
+  .bend-range{padding:4px 7px}
+  .frog-controls{margin-top:4px}
+  .frog-controls .section-heading{margin-bottom:3px}
+  .control-bank{gap:6px}
+  .control{padding:3px 7px}
+  .control input{height:12px;margin:2px 0 0}
+  .control small,.hint,.footer p{display:none}
+  .footer{margin-top:5px;padding-top:4px}
+}
