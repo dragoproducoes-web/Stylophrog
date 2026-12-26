@@ -1,13 +1,22 @@
-# StyloFrog 2 — Frog Voice Stylophone
+# StyloFrog 2 — Classic Frog Stylophone
 
-Um stylophone digital, feito para tocar no iPhone e no desktop. O instrumento sintetiza o som em tempo real: dois osciladores, dois picos de formantes, filtro, envelope e vibrato. Não usa samples nem serviços externos.
+Um stylophone digital cromático para iPhone e desktop. O instrumento sintetiza o timbre de sapo em tempo real, sem samples nem serviços externos.
 
-## Tocar
-1. Abra a página em Safari ou Chrome.
-2. Toque em qualquer nota da faixa metálica. O primeiro toque também solicita a ativação do áudio.
-3. Segure e deslize para fazer glissando. Solte para silenciar.
-4. Use `−` e `+` para mudar a oitava. Ajuste Grunhido, Tremor e Volume enquanto toca.
-5. Se o iOS suspender o áudio depois de trocar de app, toque novamente na faixa.
+## Teclado
+- Duas oitavas cromáticas completas, de C3 a B4.
+- Teclas naturais brancas e acidentes pretos no arranjo clássico de teclado.
+- Toque, segure e deslize para tocar e fazer glissando; solte para silenciar.
+- Interface desenhada para paisagem. Em dispositivos que não permitem travar a orientação, o app mostra um aviso para girar o aparelho.
+
+## Controles
+- **Pitch Bend:** controle horizontal com retorno ao centro. A extensão é ajustável de ±1 a ±24 semitons (padrão ±2).
+- **Master Tuning:** knob para escolher a frequência de referência de A4 entre 400 e 480 Hz. Inclui 432 Hz; padrão 440 Hz. Arraste verticalmente ou use as setas do teclado.
+- **Grunhido:** corpo e nasalidade do timbre.
+- **Tremor:** intensidade do vibrato.
+- **Volume:** nível de saída.
+
+## Áudio no iPhone
+No Safari do iOS, a saída usa um MediaStream ligado a um elemento HTML de áudio, ativado durante o gesto do usuário. Essa rota foi validada em um iPhone físico. Se o iOS suspender o áudio após trocar de aplicativo, toque novamente no teclado.
 
 ## Rodar localmente
 ```sh
@@ -18,8 +27,6 @@ Abra `http://localhost:8000`.
 ## Testes
 ```sh
 npm test
-```
-Os testes unitários verificam mapeamento de notas, criação e roteamento do grafo de áudio, envelope, glissando sem criar novas vozes e retomada de um AudioContext suspenso. `tests/browser-audio.html` é um teste adicional com Web Audio real do navegador: mede o sinal no barramento de saída. Testes simulados não substituem a verificação final em Safari num iPhone físico.
-
-## Limite de verificação
-O projeto pode verificar que o navegador cria e processa um sinal de áudio; somente um teste num iPhone real confirma que o aparelho em questão reproduz esse sinal no alto-falante ou fone.
+npm run test:browser
+``
+Os testes verificam mapeamento de notas, afinação, pitch bend, grafo de áudio, renderização do teclado e interação de ponteiro. Testes automatizados não substituem a confirmação física do áudio no iPhone.
