@@ -7,7 +7,8 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 
 http.createServer(async (request, response) => {
   try {
-    const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    let pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    if (pathname.endsWith('/')) pathname += 'index.html';
     const file = resolve(root, '.' + pathname);
     if (file !== root && !file.startsWith(root + sep)) throw new Error('Invalid path');
     const body = await readFile(file);
