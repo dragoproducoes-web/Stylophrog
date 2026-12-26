@@ -111,6 +111,7 @@ export class FrogStylophoneAudio {
   #createGraph() {
     const context = new this.AudioContextClass();
     this.context = context;
+    this._reverbBufferDecay = null;
     if (this.#isAppleMobileAudioHost() && typeof context.createMediaStreamDestination === 'function' && this.documentObject?.createElement) {
       this.mediaStreamDestination = context.createMediaStreamDestination();
       const output = this.documentObject.createElement('audio');
@@ -404,17 +405,16 @@ export class FrogStylophoneAudio {
 
   setCroak(value) {
     this.settings.croak = clamp(value, 0, 1);
-    if (!this.context) return;
     const amount = this.settings.croak;
+    const frogCutoff = this.settings.timbre === 'frog' && !this._filterCutoffManual
+      ? 1150 + amount * 1900 : null;
+    if (frogCutoff !== null) this.settings.filterCutoff = frogCutoff;
+    if (!this.context) return;
     const now = this.context.currentTime;
     this.formantA.frequency.setTargetAtTime(360 + amount * 360, now, 0.025);
     this.formantB.frequency.setTargetAtTime(820 + amount * 760, now, 0.025);
     this.formantGainB.gain.setTargetAtTime(0.16 + amount * 0.48, now, 0.025);
-    if (this.settings.timbre === 'frog' && !this._filterCutoffManual) {
-      const cutoff = 1150 + amount * 1900;
-      this.settings.filterCutoff = cutoff;
-      this.filters[0].frequency.setTargetAtTime(cutoff, now, 0.025);
-    }
+    if (frogCutoff !== null) this.filters[0].frequency.setTargetAtTime(frogCutoff, now, 0.025);
   }
 
   setWobble(value) {

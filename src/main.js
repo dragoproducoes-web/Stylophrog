@@ -171,7 +171,7 @@ strip.addEventListener('lostpointercapture', releaseKeyboard);
 // Only the vertical coordinate changes pitch; horizontal motion is ignored.
 function updateBendFromPosition(clientY) {
   const rect = bendPad.getBoundingClientRect();
-  const maxTravel = Math.max(12, rect.height * 0.34);
+  const maxTravel = Math.max(10, rect.height * 0.22);
   bendOffset = Math.max(-maxTravel, Math.min(maxTravel, clientY - rect.top - rect.height / 2));
   const semitones = -(bendOffset / maxTravel) * synth.settings.pitchBendRange;
   synth.setPitchBend(semitones);
@@ -281,6 +281,10 @@ const hz = value => Number(value) >= 1000 ? (Number(value) / 1000).toFixed(1) + 
 
 function syncAdvancedControls() {
   const s = synth.settings;
+  $('#croak').value = Math.round(s.croak * 100);
+  $('#croak-value').textContent = percent(s.croak * 100);
+  $('#wobble').value = Math.round(s.wobble * 100);
+  $('#wobble-value').textContent = percent(s.wobble * 100);
   $id('timbre-preset').value = s.timbre;
   $id('waveform').value = s.waveform;
   $id('sub-waveform').value = s.subWaveform;
@@ -336,7 +340,12 @@ $('#sub-level').addEventListener('input', event => { synth.setSubLevel(Number(ev
 $('#filter-cutoff').addEventListener('input', event => { synth.setFilterCutoff(Number(event.target.value)); updateAdvancedReadouts(); });
 $('#filter-resonance').addEventListener('input', event => { synth.setFilterResonance(Number(event.target.value)); updateAdvancedReadouts(); });
 $('#vibrato-rate').addEventListener('input', event => { synth.setVibratoRate(Number(event.target.value)); updateAdvancedReadouts(); });
-$('#vibrato-depth').addEventListener('input', event => { synth.setVibratoDepth(Number(event.target.value)); updateAdvancedReadouts(); });
+$('#vibrato-depth').addEventListener('input', event => {
+  synth.setVibratoDepth(Number(event.target.value));
+  $('#wobble').value = Math.round(synth.settings.wobble * 100);
+  $('#wobble-value').textContent = percent(synth.settings.wobble * 100);
+  updateAdvancedReadouts();
+});
 
 function updateEnvelope() {
   synth.setEnvelope({

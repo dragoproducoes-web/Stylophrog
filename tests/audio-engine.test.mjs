@@ -236,3 +236,18 @@ test('synthesis settings edited before audio unlock are retained when the graph 
   assert.equal(synth.voiceDirectGain.gain.value, 1);
   await synth.destroy();
 });
+
+test('reverb impulse buffer is rebuilt after closing and reopening the audio context', async () => {
+  const synth = new FrogStylophoneAudio({ AudioContextClass: FakeAudioContext });
+  await synth.unlock();
+  synth.setReverb(0.45, 1.2);
+  const firstBuffer = synth.effects.reverb.convolver.buffer;
+  assert.ok(firstBuffer);
+  await synth.destroy();
+  await synth.unlock();
+  const secondBuffer = synth.effects.reverb.convolver.buffer;
+  assert.ok(secondBuffer);
+  assert.equal(secondBuffer.length, 57600);
+  assert.notEqual(secondBuffer, firstBuffer);
+  await synth.destroy();
+});
