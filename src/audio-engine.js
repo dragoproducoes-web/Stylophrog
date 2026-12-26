@@ -18,6 +18,7 @@ export class FrogStylophoneAudio {
     this.formantB = null;
     this.formantGainA = null;
     this.formantGainB = null;
+    this.subOscGain = null;
     this.vibratoDepth = null;
     this.currentFrequency = 440;
     this.isGated = false;
@@ -44,7 +45,7 @@ export class FrogStylophoneAudio {
     const formantB = context.createBiquadFilter();
     const formantGainA = context.createGain();
     const formantGainB = context.createGain();
-    const subGain = context.createGain();
+    const subOscGain = context.createGain();
     const vibratoGain = context.createGain();
     const mix = context.createGain();
     const compressor = context.createDynamicsCompressor();
@@ -70,12 +71,13 @@ export class FrogStylophoneAudio {
     formantB.Q.value = 3.4;
     formantGainA.gain.value = 1;
     formantGainB.gain.value = 0.42;
-    subGain.gain.value = 0.22;
+    subOscGain.gain.value = 0.22;
     vibratoGain.gain.value = 7;
     master.gain.value = this.settings.volume;
 
     main.connect(envelope);
-    sub.connect(envelope);
+    sub.connect(subOscGain);
+    subOscGain.connect(envelope);
     envelope.connect(lowpass);
     lowpass.connect(formantA);
     lowpass.connect(formantB);
@@ -83,8 +85,6 @@ export class FrogStylophoneAudio {
     formantB.connect(formantGainB);
     formantGainA.connect(mix);
     formantGainB.connect(mix);
-    lowpass.connect(subGain);
-    subGain.connect(mix);
     mix.connect(compressor);
     compressor.connect(master);
     master.connect(analyser);
@@ -107,6 +107,7 @@ export class FrogStylophoneAudio {
     this.formantB = formantB;
     this.formantGainA = formantGainA;
     this.formantGainB = formantGainB;
+    this.subOscGain = subOscGain;
     this.vibratoDepth = vibratoGain;
     this.setCroak(this.settings.croak);
     this.setWobble(this.settings.wobble);
