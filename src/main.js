@@ -96,9 +96,12 @@ async function playStep(step) {
 }
 
 rail.addEventListener('pointerdown', async (event) => {
-  if (!audioReady && !(await wakeAudio())) return;
   activePointer = event.pointerId;
   try { rail.setPointerCapture(event.pointerId); } catch { /* capture may be unavailable */ }
+  if (!audioReady && !(await wakeAudio())) {
+    activePointer = null;
+    return;
+  }
   await playStep(stepFromPointer(event));
 });
 rail.addEventListener('pointermove', (event) => {
