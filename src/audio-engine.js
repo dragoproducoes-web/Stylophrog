@@ -406,7 +406,7 @@ export class FrogStylophoneAudio {
   }
 
   setVolume(value) {
-    this.settings.volume = clamp(value, 0, 1);
+    this.settings.volume = clamp(value, 0, 0.75);
     if (this.master && this.context) this.master.gain.setTargetAtTime(this.settings.volume, this.context.currentTime, 0.015);
   }
 
