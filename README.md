@@ -4,15 +4,15 @@ Um stylophone cromático de duas oitavas com timbre Frog original e uma seção 
 
 ## Tocar
 
-- **Teclado:** C3–B4, duas oitavas cromáticas completas, com teclas naturais brancas e acidentes pretos.
+- **Teclado:** duas oitavas cromáticas completas por vez, com seletor de registro C1–B8.
 - **Mão direita:** toque, segure e deslize pelo teclado para tocar e fazer glissando. Solte para fechar a nota.
-- **Mão esquerda — Pitch Bend:** controle circular à esquerda do teclado. Deslize verticalmente para subir ou descer a afinação. O botão volta ao centro quando o dedo é levantado. O alcance pode ser ajustado de ±1 a ±24 semitons; o padrão é ±2.
+- **Mão esquerda — Pitch Bend:** controle circular ampliado à esquerda do teclado. Deslize verticalmente para subir ou descer a afinação. O botão volta ao centro quando o dedo é levantado. O alcance pode ser ajustado de ±1 a ±24 semitons e a sensibilidade do movimento é independente.
 - **Master Tuning:** knob para escolher a referência de A4 entre 400 e 480 Hz. Inclui 432 Hz; padrão 440 Hz. Arraste verticalmente ou use as setas do teclado.
 - **Grunhido, Tremor e Volume:** controles rápidos para o caráter Frog.
 
 A interface prioriza a orientação horizontal. Em dispositivos que não permitem travar a orientação, o app mostra um aviso para girar o aparelho.
 
-## Timbres e síntese avançada
+## Gravador e proteção de saída\n\nO gravador captura a saída master já processada e limitada, usa o formato suportado pelo navegador, mantém uma biblioteca local persistente via IndexedDB e oferece reprodução, download e compartilhamento. A proteção final combina compressão e um teto digital de -1 dBFS após o ganho master. Isso reduz o risco de clipping digital, mas não substitui manter o volume físico do dispositivo e dos alto-falantes em nível seguro.\n\n## Timbres e síntese avançada
 
 Abra **Síntese Avançada & Efeitos** para editar o som em tempo real. O painel começa recolhido para deixar o instrumento livre durante a execução.
 

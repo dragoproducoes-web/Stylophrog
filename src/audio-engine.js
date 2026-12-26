@@ -67,6 +67,7 @@ export class FrogStylophoneAudio {
     this.context = null;
     this.master = null;
     this.analyser = null;
+    this.limiter = null;
     this.envelope = null;
     this.oscillators = [];
     this.effectOscillators = [];
@@ -112,8 +113,8 @@ export class FrogStylophoneAudio {
     const context = new this.AudioContextClass();
     this.context = context;
     this._reverbBufferDecay = null;
-    if (this.#isAppleMobileAudioHost() && typeof context.createMediaStreamDestination === 'function' && this.documentObject?.createElement) {
-      this.mediaStreamDestination = context.createMediaStreamDestination();
+    if (typeof context.createMediaStreamDestination === 'function') this.mediaStreamDestination = context.createMediaStreamDestination();
+    if (this.#isAppleMobileAudioHost() && this.mediaStreamDestination && this.documentObject?.createElement) {
       const output = this.documentObject.createElement('audio');
       output.autoplay = true;
       output.playsInline = true;
@@ -188,14 +189,23 @@ export class FrogStylophoneAudio {
     const delay = this.#createDelayStage(context, reverb.output);
     const compressor = context.createDynamicsCompressor();
     const master = context.createGain();
+    const limiter = context.createWaveShaper();
+    const limiterCurve = new Float32Array(65536);
+    const ceiling = 10 ** (-1 / 20);
+    for (let index = 0; index < limiterCurve.length; index += 1) { const input = (index / (limiterCurve.length - 1)) * 2 - 1; limiterCurve[index] = Math.max(-ceiling, Math.min(ceiling, input)); }
+    limiter.curve = limiterCurve; limiter.oversample = '4x';
     const analyser = context.createAnalyser();
     analyser.fftSize = 1024;
 
     delay.output.connect(compressor);
-    compressor.connect(master);
-    master.connect(analyser);
-    // Keep the tested iOS output route exactly as before.
-    analyser.connect(this.mediaStreamDestination || context.destination);
+    if (compressor.threshold) compressor.threshold.value = -6;
+    if (compressor.knee) compressor.knee.value = 0;
+    if (compressor.ratio) compressor.ratio.value = 12;
+    if (compressor.attack) compressor.attack.value = 0.003;
+    if (compressor.release) compressor.release.value = 0.12;
+    compressor.connect(master); master.connect(limiter); limiter.connect(analyser);
+    if (this.mediaStreamDestination) analyser.connect(this.mediaStreamDestination);
+    if (!this.#isAppleMobileAudioHost() || !this.mediaStreamDestination) analyser.connect(context.destination);
     master.gain.value = this.settings.volume;
 
     main.start();
@@ -208,6 +218,7 @@ export class FrogStylophoneAudio {
     this.envelope = envelope;
     this.master = master;
     this.analyser = analyser;
+    this.limiter = limiter;
     this.filters = [lowpass, formantA, formantB];
     this.formantA = formantA;
     this.formantB = formantB;
@@ -580,6 +591,7 @@ export class FrogStylophoneAudio {
     this.oscillators = [];
     this.effectOscillators = [];
     this.context = null;
+    this.limiter = null;
     if (this.mediaOutputElement) {
       this.mediaOutputElement.pause?.();
       this.mediaOutputElement.srcObject = null;

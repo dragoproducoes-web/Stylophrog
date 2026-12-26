@@ -78,7 +78,8 @@ test('pitch bend is a round left-side pad with vertical-only spring-return movem
   await page.mouse.down();
   await page.mouse.move(padBounds.x + padBounds.width / 2 + 15, padBounds.y + padBounds.height / 2, { steps: 2 });
   await expect(page.locator('#bend-value')).toHaveText('0.0 st');
-  await page.mouse.move(padBounds.x + padBounds.width / 2 + 15, padBounds.y + padBounds.height / 2 - 24, { steps: 4 });
+  await page.locator('#bend-sensitivity').fill('100');
+  await page.mouse.move(padBounds.x + padBounds.width / 2 + 15, padBounds.y + padBounds.height / 2 - 39, { steps: 4 });
   await expect(page.locator('#bend-value')).toHaveText('+2.0 st');
   await page.mouse.up();
   await expect(page.locator('#bend-value')).toHaveText('0.0 st');
@@ -99,7 +100,7 @@ test('left pitch pad and right keyboard keep independent simultaneous pointers',
       bubbles: true, pointerId: 22, pointerType: 'touch', clientX: wheel.x, clientY: wheel.y
     }));
     document.querySelector('#pitch-bend-pad').dispatchEvent(new PointerEvent('pointermove', {
-      bubbles: true, pointerId: 22, pointerType: 'touch', clientX: wheel.x, clientY: wheel.y - 24
+      bubbles: true, pointerId: 22, pointerType: 'touch', clientX: wheel.x, clientY: wheel.y - 39
     }));
   }, {
     key: { x: keyBounds.x + keyBounds.width / 2, y: keyBounds.y + keyBounds.height * 0.8 },
@@ -151,3 +152,8 @@ test('advanced synthesis panel exposes oscillator, filter, envelope and all four
   await expect(page.locator('#reverb-value')).toHaveText('35%');
   await expect(page.locator('#delay-value')).toHaveText('50%');
 });
+
+
+test('octave selector shifts both keyboard octaves without losing chromatic layout',async({page})=>{await page.goto('/');await page.locator('#octave-select').selectOption('4');await expect(page.locator('#keys .key')).toHaveCount(24);await expect(page.locator('#keys [data-midi="60"]')).toHaveAttribute('aria-label','C4');await expect(page.locator('#keys [data-midi="83"]')).toHaveAttribute('aria-label','B5');await expect(page.locator('#keyboard-range-label span:last-child')).toHaveText('C4 — B5 · 24 SEMITONS');});
+test('bend sensitivity changes semitone travel for the same finger movement',async({page})=>{await page.goto('/');await page.locator('#bend-range').fill('12');const pad=page.locator('#pitch-bend-pad'),b=await pad.boundingBox();await page.locator('#bend-sensitivity').fill('100');await pad.dispatchEvent('pointerdown',{pointerId:31,pointerType:'touch',clientX:b.x+b.width/2,clientY:b.y+b.height/2});await pad.dispatchEvent('pointermove',{pointerId:31,pointerType:'touch',clientX:b.x+b.width/2,clientY:b.y+b.height/2-20});const high=Number((await page.locator('#bend-value').textContent()).replace(' st',''));await pad.dispatchEvent('pointerup',{pointerId:31,pointerType:'touch'});await page.locator('#bend-sensitivity').fill('20');await pad.dispatchEvent('pointerdown',{pointerId:32,pointerType:'touch',clientX:b.x+b.width/2,clientY:b.y+b.height/2});await pad.dispatchEvent('pointermove',{pointerId:32,pointerType:'touch',clientX:b.x+b.width/2,clientY:b.y+b.height/2-20});const low=Number((await page.locator('#bend-value').textContent()).replace(' st',''));expect(high).toBeGreaterThan(low);await pad.dispatchEvent('pointerup',{pointerId:32,pointerType:'touch'});});
+test('recorder panel exposes record, playback and persistent library controls',async({page})=>{await page.goto('/');await expect(page.locator('#record-toggle')).toContainText('REC');await expect(page.locator('#recording-player')).toBeVisible();await expect(page.locator('#recordings-list')).toContainText('Nenhuma gravação');});
