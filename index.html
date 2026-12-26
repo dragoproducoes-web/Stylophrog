@@ -4,35 +4,69 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101712">
-  <meta name="description" content="StyloFrog — stylophone digital com timbre de sapo sintetizado em tempo real.">
-  <title>StyloFrog — Frog Voice Stylophone</title>
+  <meta name="description" content="StyloFrog — stylophone digital cromático de duas oitavas.">
+  <title>StyloFrog — Classic Frog Stylophone</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <main class="instrument" aria-label="StyloFrog">
     <header class="header">
-      <div class="brand"><div class="frog" aria-hidden="true"><span></span><span></span><i></i></div><div><h1>STYLO<span>FROG</span></h1><p>FROG VOICE · POCKET INSTRUMENT</p></div></div>
+      <div class="brand"><div class="frog" aria-hidden="true"><span></span><span></span><i></i></div><div><h1>STYLO<span>FROG</span></h1><p>FROG VOICE · CLASSIC POCKET SYNTH</p></div></div>
       <div class="status" aria-live="polite"><i id="status-led"></i><span id="status-text">TOQUE PARA ATIVAR</span></div>
     </header>
-    <section class="screen" aria-label="Visor de notas">
-      <div><small>NOTA</small><strong id="note-readout">— —</strong></div>
-      <div class="screen-right"><small>FREQUÊNCIA</small><strong id="hz-readout">— Hz</strong></div>
-      <div class="screen-meter"><span id="meter"></span></div>
+
+    <section class="top-panel">
+      <section class="screen" aria-label="Visor de notas">
+        <div><small>NOTA</small><strong id="note-readout">— —</strong></div>
+        <div class="screen-right"><small>FREQUÊNCIA</small><strong id="hz-readout">— Hz</strong></div>
+        <div class="screen-meter"><span id="meter"></span></div>
+      </section>
+      <section class="tuning-panel" aria-label="Afinação geral">
+        <div class="control-title">MASTER TUNING</div>
+        <div class="knob-shell">
+          <div id="tuning-knob" class="rotary-knob" role="slider" aria-label="Afinação de referência Lá" aria-valuemin="400" aria-valuemax="480" aria-valuenow="440" tabindex="0">
+            <span class="knob-face"><i></i></span>
+          </div>
+        </div>
+        <strong id="tuning-value">440 Hz</strong>
+        <small>REFERÊNCIA A4</small>
+      </section>
     </section>
+
     <section class="play-area">
-      <div class="section-heading"><span>METAL TOUCH STRIP</span><span>TOQUE · SEGURE · DESLIZE</span></div>
-      <div class="octave-row"><button id="octave-down" type="button" aria-label="Diminuir oitava">−</button><div>OITAVA <strong id="octave">3</strong></div><button id="octave-up" type="button" aria-label="Aumentar oitava">+</button></div>
-      <div class="strip-wrap"><div id="pitch-strip" class="pitch-strip" role="application" aria-label="Toque e deslize pelas doze notas cromáticas. Solte para silenciar." tabindex="0"><div class="strip-glow"></div><div class="keys" id="keys"></div><div class="touch-cursor" id="touch-cursor"></div></div></div>
-      <p class="hint"><span>●</span> O primeiro toque já liga o áudio. Não precisa apertar POWER.</p>
+      <div class="section-heading"><span>CHROMATIC TOUCH KEYBOARD</span><span>C3 — B4 · 24 SEMITONS</span></div>
+      <div class="keyboard-frame">
+        <div class="octave-labels"><span>OITAVA 3</span><span>OITAVA 4</span></div>
+        <div id="pitch-strip" class="pitch-strip" role="application" aria-label="Teclado cromático de duas oitavas. Toque e deslize pelas teclas brancas e pretas. Solte para silenciar." tabindex="0">
+          <div class="keys" id="keys"></div>
+          <div class="touch-cursor" id="touch-cursor"></div>
+        </div>
+      </div>
+      <section class="bend-panel" aria-label="Pitch bend">
+        <div class="bend-heading"><span>PITCH BEND</span><output id="bend-value">0.0 st</output></div>
+        <input id="pitch-bend" class="bend-wheel" type="range" min="-100" max="100" value="0" step="1" aria-label="Roda de pitch bend, volta ao centro ao soltar">
+        <div class="bend-ends"><span>−</span><span>CENTRO</span><span>+</span></div>
+        <label class="bend-range control compact"><span><b>EXTENSÃO DO BEND</b><output id="bend-range-value">±2 st</output></span><input id="bend-range" type="range" min="1" max="24" value="2" step="1"><small>Alcance máximo para cada lado</small></label>
+      </section>
+      <p class="hint"><span>●</span> Toque, segure e deslize. As teclas pretas são acidentes cromáticos.</p>
     </section>
+
     <section class="frog-controls" aria-label="Controles do timbre">
       <div class="section-heading"><span>FROG CHARACTER</span><span>AJUSTE AO VIVO</span></div>
-      <label class="control"><span><b>GRUNHIDO</b><output id="croak-value">62%</output></span><input id="croak" type="range" min="0" max="100" value="62"><small>Corpo e nasalidade do sapo</small></label>
-      <label class="control"><span><b>TREMOR</b><output id="wobble-value">18%</output></span><input id="wobble" type="range" min="0" max="100" value="18"><small>Oscilação de afinação</small></label>
-      <label class="control"><span><b>VOLUME</b><output id="volume-value">72%</output></span><input id="volume" type="range" min="0" max="100" value="72"><small>Saída principal</small></label>
+      <div class="control-bank">
+        <label class="control"><span><b>GRUNHIDO</b><output id="croak-value">62%</output></span><input id="croak" type="range" min="0" max="100" value="62"><small>Corpo e nasalidade do sapo</small></label>
+        <label class="control"><span><b>TREMOR</b><output id="wobble-value">18%</output></span><input id="wobble" type="range" min="0" max="100" value="18"><small>Oscilação de afinação</small></label>
+        <label class="control"><span><b>VOLUME</b><output id="volume-value">72%</output></span><input id="volume" type="range" min="0" max="100" value="72"><small>Saída principal</small></label>
+      </div>
     </section>
+
     <footer class="footer"><button id="wake" type="button"><span>⏻</span><b>ATIVAR ÁUDIO</b></button><p>OSCILADORES + FORMANTES · SEM SAMPLES</p></footer>
   </main>
+  <div id="rotate-overlay" class="rotate-overlay" role="status" aria-live="polite">
+    <div class="rotate-icon" aria-hidden="true">↻</div>
+    <strong>GIRE O IPHONE</strong>
+    <span>O StyloFrog foi desenhado para tocar na horizontal.</span>
+  </div>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>
