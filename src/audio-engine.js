@@ -6,8 +6,12 @@ export function midiToFrequency(note) {
 
 /** A continuous, touch-gated frog-voiced stylophone engine. */
 export class FrogStylophoneAudio {
-  constructor({ AudioContextClass } = {}) {
+  constructor({ AudioContextClass, navigatorObject = globalThis.navigator, documentObject = globalThis.document } = {}) {
     this.AudioContextClass = AudioContextClass || globalThis.AudioContext || globalThis.webkitAudioContext;
+    this.navigatorObject = navigatorObject;
+    this.documentObject = documentObject;
+    this.mediaStreamDestination = null;
+    this.mediaOutputElement = null;
     this.context = null;
     this.master = null;
     this.analyser = null;
@@ -28,6 +32,10 @@ export class FrogStylophoneAudio {
   async unlock() {
     if (!this.AudioContextClass) throw new Error('Este navegador não oferece Web Audio API.');
     if (!this.context || this.context.state === 'closed') this.#createGraph();
+    // iOS Safari may render a live Web Audio graph without audible output at
+    // AudioContext.destination. Start the media element synchronously on the
+    // user's gesture, before awaiting resume().
+    this.activateOutputFromGesture();
     if (this.context.state !== 'running') await this.context.resume();
     return this.context.state === 'running';
   }
@@ -35,6 +43,22 @@ export class FrogStylophoneAudio {
   #createGraph() {
     const context = new this.AudioContextClass();
     this.context = context;
+    if (this.#isAppleMobileAudioHost() && typeof context.createMediaStreamDestination === 'function' && this.documentObject?.createElement) {
+      this.mediaStreamDestination = context.createMediaStreamDestination();
+      const output = this.documentObject.createElement('audio');
+      output.autoplay = true;
+      output.playsInline = true;
+      output.setAttribute('aria-hidden', 'true');
+      output.style.position = 'fixed';
+      output.style.width = '1px';
+      output.style.height = '1px';
+      output.style.opacity = '0';
+      output.style.pointerEvents = 'none';
+      output.srcObject = this.mediaStreamDestination.stream;
+      this.documentObject.body?.append(output);
+      this.mediaOutputElement = output;
+      this.activateOutputFromGesture();
+    }
 
     const main = context.createOscillator();
     const sub = context.createOscillator();
@@ -88,7 +112,7 @@ export class FrogStylophoneAudio {
     mix.connect(compressor);
     compressor.connect(master);
     master.connect(analyser);
-    analyser.connect(context.destination);
+    analyser.connect(this.mediaStreamDestination || context.destination);
 
     vibrato.connect(vibratoGain);
     vibratoGain.connect(main.detune);
@@ -111,6 +135,24 @@ export class FrogStylophoneAudio {
     this.vibratoDepth = vibratoGain;
     this.setCroak(this.settings.croak);
     this.setWobble(this.settings.wobble);
+  }
+
+  #isAppleMobileAudioHost() {
+    const nav = this.navigatorObject;
+    return /iPhone|iPad|iPod/i.test(nav?.userAgent || '') ||
+      (nav?.platform === 'MacIntel' && (nav?.maxTouchPoints || 0) > 1);
+  }
+
+  activateOutputFromGesture() {
+    if (!this.mediaOutputElement) return Promise.resolve();
+    try {
+      const playback = this.mediaOutputElement.play();
+      playback?.catch?.(error => console.warn('StyloFrog iOS media output activation was rejected:', error));
+      return playback || Promise.resolve();
+    } catch (error) {
+      console.warn('StyloFrog iOS media output activation failed:', error);
+      return Promise.reject(error);
+    }
   }
 
   gateOn(frequency) {
@@ -185,6 +227,13 @@ export class FrogStylophoneAudio {
     });
     this.oscillators = [];
     this.context = null;
+    if (this.mediaOutputElement) {
+      this.mediaOutputElement.pause?.();
+      this.mediaOutputElement.srcObject = null;
+      this.mediaOutputElement.remove?.();
+      this.mediaOutputElement = null;
+    }
+    this.mediaStreamDestination = null;
     await context.close();
   }
 }
