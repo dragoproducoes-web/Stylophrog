@@ -251,3 +251,13 @@ test('reverb impulse buffer is rebuilt after closing and reopening the audio con
   assert.notEqual(secondBuffer, firstBuffer);
   await synth.destroy();
 });
+
+test('non-frog timbres retain their preset formant balance when croak is edited', async () => {
+  const synth = new FrogStylophoneAudio({ AudioContextClass: FakeAudioContext });
+  synth.setTimbrePreset('glass');
+  await synth.unlock();
+  const expected = synth.settings.formantLevelB * (0.5 + synth.settings.croak);
+  assert.ok(Math.abs(synth.formantGainB.gain.value - expected) < 0.0001);
+  assert.ok(synth.formantGainB.gain.value < 0.1);
+  await synth.destroy();
+});
