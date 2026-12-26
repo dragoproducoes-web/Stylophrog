@@ -121,3 +121,34 @@ test('non-iOS browsers retain the direct AudioContext destination', async () => 
   assert.ok(synth.analyser.connections.includes(synth.context.destination));
   await synth.destroy();
 });
+
+test('A4 tuning reference changes equal-tempered MIDI frequencies', () => {
+  assert.equal(midiToFrequency(69, 432), 432);
+  assert.ok(Math.abs(midiToFrequency(60, 432) - 256.8687) < 0.001);
+});
+
+test('pitch bend moves the sustained note by the selected semitone range', async () => {
+  const synth = new FrogStylophoneAudio({ AudioContextClass: FakeAudioContext });
+  await synth.unlock();
+  synth.gateOn(440);
+  synth.setPitchBendRange(12);
+  synth.setPitchBend(12);
+  assert.ok(Math.abs(synth.oscillators[0].frequency.value - 880) < 0.01);
+  synth.setPitchBend(-12);
+  assert.ok(Math.abs(synth.oscillators[0].frequency.value - 220) < 0.01);
+  synth.setPitchBend(0);
+  assert.ok(Math.abs(synth.oscillators[0].frequency.value - 440) < 0.01);
+  await synth.destroy();
+});
+
+test('tuning and pitch bend range are clamped to supported instrument limits', async () => {
+  const synth = new FrogStylophoneAudio({ AudioContextClass: FakeAudioContext });
+  synth.setTuning(432);
+  synth.setPitchBendRange(30);
+  assert.equal(synth.settings.tuning, 432);
+  assert.equal(synth.settings.pitchBendRange, 24);
+  synth.setTuning(100);
+  synth.setPitchBendRange(0);
+  assert.equal(synth.settings.tuning, 400);
+  assert.equal(synth.settings.pitchBendRange, 1);
+});
