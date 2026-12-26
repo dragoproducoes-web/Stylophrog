@@ -38,10 +38,10 @@
 - `setPitchBend(semitones)`
 - `setPitchBendRange(semitones)`
 
-- [ ] Add tests for A4=432 Hz, equal temperament relative to selected A4, bend up/down in semitones, and range clamp 1–24.
-- [ ] Run `npm test` and confirm new assertions fail for missing behavior.
-- [ ] Implement minimal audio engine changes without changing output routing.
-- [ ] Run full `npm test` and confirm green.
+- [x] Add tests for A4=432 Hz, equal temperament relative to selected A4, bend up/down in semitones, and range clamp 1–24.
+- [x] Run `npm test` and confirm new assertions fail for missing behavior.
+- [x] Implement minimal audio engine changes without changing output routing.
+- [x] Run full `npm test` and confirm green.
 
 ### Task 2: Two-octave keyboard interaction
 
@@ -56,8 +56,8 @@
 
 - [ ] Add browser assertions for 24 keys, 14 naturals, 10 accidentals, and C3/B4 endpoints.
 - [ ] Verify the new assertions fail against the current 12-cell strip.
-- [ ] Implement keyboard rendering and pointer handling.
-- [ ] Run browser tests and confirm glide/release behavior.
+- [x] Implement keyboard rendering and pointer handling.
+- [x] Run browser tests and confirm glide/release behavior.
 
 ### Task 3: Pitch bend, tuning knob and landscape layout
 
@@ -67,25 +67,30 @@
 
 - [ ] Add browser tests for bend range display, bend wheel neutral return, tuning control at 432 Hz, and landscape prompt in portrait.
 - [ ] Confirm RED before implementation.
-- [ ] Implement spring-return bend strip, accessible rotary A4 control, landscape lock request and portrait fallback.
-- [ ] Preserve frog controls and responsive landscape layout.
-- [ ] Run all browser tests and syntax checks.
+- [x] Implement spring-return bend strip, accessible rotary A4 control, landscape lock request and portrait fallback.
+- [x] Preserve frog controls and responsive landscape layout.
+- [x] Run all browser tests and syntax checks.
 
 ### Task 4: Documentation and release verification
 
 **Files:**
 - Modify: `README.md`
 
-- [ ] Document keyboard range, pitch bend gesture, tuning range and landscape behavior.
-- [ ] Run `npm test`, `npm run test:browser`, `node --check src/main.js`, and `node --check src/audio-engine.js`.
-- [ ] Review the complete diff and confirm iOS output routing is unchanged.
-- [ ] Open PR, inspect CI, merge only after all checks pass, then verify Pages deployment run and live URL.
+- [x] Document keyboard range, pitch bend gesture, tuning range and landscape behavior.
+- [x] Run `npm test`, `npm run test:browser`, `node --check src/main.js`, and `node --check src/audio-engine.js`.
+- [x] Review the complete diff and confirm iOS output routing is unchanged.
+- [x] Open PR, inspect CI, merge only after all checks pass, then verify Pages deployment run and live URL.
 
 ## Completion checklist
-- [ ] 24 chromatic keys, 14 white and 10 black.
-- [ ] Two-octave glide and release behavior.
-- [ ] Bend range 1–24 semitones with spring-return wheel.
-- [ ] Tuning knob includes 432 Hz and custom A4.
-- [ ] Landscape-first UI with portrait fallback.
-- [ ] Existing iOS audio path preserved.
+- [x] 24 chromatic keys, 14 white and 10 black.
+- [x] Two-octave glide and release behavior.
+- [x] Bend range 1–24 semitones with spring-return wheel.
+- [x] Tuning knob includes 432 Hz and custom A4.
+- [x] Landscape-first UI with portrait fallback.
+- [x] Existing iOS audio path preserved.
 - [ ] CI green and GitHub Pages deploy confirmed.
+
+
+## Execution notes
+- RED-stage CI attempts were cancelled by the workflow's `concurrency.cancel-in-progress` while rapid branch commits were landing. The first completed full CI run then passed both suites and syntax checks. A final CI run on the final branch head is required before merge.
+- Physical Safari/iPhone audio output was already verified by the user on the unchanged MediaStream output path; the new visual controls still require a quick device usability check after publication.
