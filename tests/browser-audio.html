@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>StyloFrog audio signal test</title><pre id="result">RUNNING</pre>
+<script type="module">
+import { FrogStylophoneAudio } from '../src/audio-engine.js';
+const output = document.querySelector('#result');
+const synth = new FrogStylophoneAudio();
+try {
+  await synth.unlock();
+  synth.gateOn(220);
+  await new Promise(resolve => setTimeout(resolve, 250));
+  const samples = new Float32Array(synth.analyser.fftSize);
+  synth.analyser.getFloatTimeDomainData(samples);
+  const rms = Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
+  const state = synth.context.state;
+  synth.gateOff();
+  await synth.destroy();
+  const result = { state, rms, signalDetected: rms > 0.001 };
+  output.textContent = JSON.stringify(result);
+  document.documentElement.dataset.result = result.signalDetected ? 'pass' : 'fail';
+} catch (error) {
+  output.textContent = error.stack || String(error);
+  document.documentElement.dataset.result = 'fail';
+}
+</script>
