@@ -413,7 +413,10 @@ export class FrogStylophoneAudio {
     const now = this.context.currentTime;
     this.formantA.frequency.setTargetAtTime(360 + amount * 360, now, 0.025);
     this.formantB.frequency.setTargetAtTime(820 + amount * 760, now, 0.025);
-    this.formantGainB.gain.setTargetAtTime(0.16 + amount * 0.48, now, 0.025);
+    const formantBLevel = this.settings.timbre === 'frog'
+      ? 0.16 + amount * 0.48
+      : this.settings.formantLevelB * (0.5 + amount);
+    this.formantGainB.gain.setTargetAtTime(formantBLevel, now, 0.025);
     if (frogCutoff !== null) this.filters[0].frequency.setTargetAtTime(frogCutoff, now, 0.025);
   }
 
