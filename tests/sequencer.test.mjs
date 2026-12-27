@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {filterMidiToScale,midiInScale} from '../src/sequencer-core.js';
+test('scale membership respects transposition',()=>{const major=[0,2,4,5,7,9,11];assert.equal(midiInScale(60,0,major),true);assert.equal(midiInScale(61,0,major),false);assert.equal(midiInScale(61,1,major),true);});
+test('skip mode rejects chromatic notes outside the selected scale',()=>{const major=[0,2,4,5,7,9,11];assert.equal(filterMidiToScale(61,{root:0,intervals:major,mode:'skip'}),-1);assert.equal(filterMidiToScale(62,{root:0,intervals:major,mode:'skip'}),62);});
+test('quantize mode chooses nearest scale tone and lower note on ties',()=>{const major=[0,2,4,5,7,9,11];assert.equal(filterMidiToScale(61,{root:0,intervals:major,mode:'quantize'}),60);assert.equal(filterMidiToScale(63,{root:0,intervals:major,mode:'quantize'}),62);});
+test('quantizer respects the active two-octave range',()=>{const major=[0,2,4,5,7,9,11];assert.equal(filterMidiToScale(47,{root:0,intervals:major,mode:'quantize',minMidi:48,maxMidi:71}),-1);assert.equal(filterMidiToScale(72,{root:0,intervals:major,mode:'skip',minMidi:48,maxMidi:71}),-1);});
