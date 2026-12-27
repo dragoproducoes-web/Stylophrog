@@ -417,6 +417,7 @@ $('#record-toggle').addEventListener('click',async()=>{const button=$('#record-t
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
+    sequencer?.stop();
     synth.gateOff();
     activePointer = null;
     activeMidi = -1;
