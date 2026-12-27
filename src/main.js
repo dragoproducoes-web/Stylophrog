@@ -1,5 +1,6 @@
 import { FrogStylophoneAudio, midiToFrequency } from './audio-engine.js';
 import { AudioRecorder, RecordingLibrary, recordingFilename } from './recording.js';
+import { SequencerController } from './sequencer-ui.js';
 
 const $ = selector => document.querySelector(selector);
 const synth = new FrogStylophoneAudio();
@@ -24,6 +25,7 @@ let bendPointer = null;
 let bendOffset = 0;
 let tuningPointer = null;
 let landscapeRequested = false;
+let sequencer = null;
 
 function noteName(midi) {
   return noteNames[midi % 12] + (Math.floor(midi / 12) - 1);
@@ -62,7 +64,7 @@ function updateOctaveLabels() {
   $('.octave-labels').innerHTML = `<span>OITAVA ${selectedOctave}</span><span>OITAVA ${lastOctave}</span>`;
   $('#pitch-strip').setAttribute('aria-label', `Teclado cromático de duas oitavas, C${selectedOctave} a B${lastOctave}. Toque e deslize pelas teclas brancas e pretas. Solte para silenciar.`);
 }
-$('#octave-select').addEventListener('change', event => { synth.gateOff(); activeMidi = -1; showNote(-1); selectedOctave = Number(event.target.value); renderKeys(); updateOctaveLabels(); });
+$('#octave-select').addEventListener('change', event => { synth.gateOff(); activeMidi = -1; showNote(-1); selectedOctave = Number(event.target.value); renderKeys(); updateOctaveLabels(); sequencer?.setOctave(selectedOctave); });
 function setStatus(message, ready = false, error = false) {
   statusText.textContent = message;
   statusLed.classList.toggle('ready', ready);
@@ -115,6 +117,8 @@ function playMidi(midi, retrigger = false) {
     showNote(-1);
     return;
   }
+  if (sequencer?.scaleEnabled) midi = sequencer.filterMidi(midi);
+  if (midi < 0) { synth.gateOff(); activeMidi = -1; showNote(-1); return; }
   if (midi === activeMidi && !retrigger) return;
   activeMidi = midi;
   const frequency = midiToFrequency(midi, synth.settings.tuning);
@@ -139,6 +143,7 @@ async function activateAudio() {
 
 strip.addEventListener('pointerdown', async event => {
   event.preventDefault();
+  sequencer?.stop(false);
   requestLandscape();
   if (activePointer !== null) return;
   activePointer = event.pointerId;
@@ -423,6 +428,7 @@ document.addEventListener('visibilitychange', () => {
 
 renderKeys();
 updateOctaveLabels();
+sequencer = new SequencerController({ synth, midiToFrequency, getOctave: () => selectedOctave, onNote: midi => playMidi(midi, true), onSilence: () => playMidi(-1), onActivateAudio: activateAudio });
 $('#bend-sensitivity-value').textContent = `${$('#bend-sensitivity').value}%`;
 renderRecordingLibrary().catch(error => console.warn('Biblioteca de gravações indisponível:', error));
 setTuning(440);

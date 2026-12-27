@@ -69,6 +69,45 @@
       <div id="recordings-list" class="recordings-list"><p class="recordings-empty">Nenhuma gravação salva ainda.</p></div>
     </section>
 
+
+    <section class="sequencer-shell" aria-label="Sequenciador monofônico">
+      <label class="seq-enable"><input id="sequencer-enabled" type="checkbox"><span>ATIVAR SEQUENCIADOR</span><small>módulo independente</small></label>
+      <details id="sequencer-panel" class="sequencer-panel">
+        <summary><span>STEP SEQUENCER</span><small>MONOFÔNICO · 2 OITAVAS</small></summary>
+        <fieldset id="sequencer-controls" disabled>
+          <div class="seq-toolbar">
+            <label><span>PASSOS</span><input id="seq-step-count" type="number" min="1" max="32" value="8"></label>
+            <label><span>BPM</span><input id="seq-bpm" type="number" min="30" max="240" value="100"></label>
+            <label><span>DIVISÃO</span><select id="seq-division"><option value="1">1/4</option><option value="2">1/8</option><option value="4">1/16</option></select></label>
+            <label class="seq-check"><input id="seq-metronome" type="checkbox" checked><span>METRÔNOMO</span></label>
+            <label class="seq-check"><input id="seq-countin" type="checkbox"><span>CONTAGEM</span></label>
+            <label class="seq-check"><input id="seq-loop" type="checkbox" checked><span>LOOP</span></label>
+          </div>
+          <div class="seq-mode-row">
+            <span>MODO DE SEQUÊNCIA</span>
+            <label><input type="radio" name="seq-mode" value="rests" checked><b>COM PAUSAS</b></label>
+            <label><input type="radio" name="seq-mode" value="legato"><b>SEM PAUSAS</b></label>
+            <output id="seq-step-summary">8 passos · 0 notas · 8 pausas</output>
+          </div>
+          <div class="seq-grid-help">Cada coluna é um passo. Toque um quadrado para escolher a nota; cada passo aceita uma nota. A linha PAUSA marca silêncio explícito.</div>
+          <div class="seq-grid-scroll"><table id="seq-grid" class="seq-grid" aria-label="Grade de notas e passos do sequenciador"></table></div>
+          <div class="seq-transport">
+            <button id="seq-play" type="button">▶ PLAY</button><button id="seq-stop" type="button">■ STOP</button><button id="seq-clear" type="button">LIMPAR</button>
+            <span id="seq-status" role="status">SEQUENCIADOR DESATIVADO</span>
+          </div>
+          <section class="seq-scale-panel" aria-label="Filtro de escalas">
+            <div class="seq-scale-title"><b>FILTRO DE ESCALAS</b><label class="seq-check"><input id="seq-scale-enabled" type="checkbox"><span>ATIVAR</span></label></div>
+            <div class="seq-scale-controls">
+              <label><span>TÔNICA</span><select id="seq-root"></select></label>
+              <label class="seq-scale-name"><span>ESCALA</span><select id="seq-scale"></select></label>
+              <label><span>NOTAS FORA DA ESCALA</span><select id="seq-scale-mode"><option value="skip">PASSAR RETO (SKIP)</option><option value="quantize">NOTA MAIS PRÓXIMA (QUANTIZE)</option></select></label>
+            </div>
+            <p class="seq-scale-note">O filtro atua no teclado ao vivo e na reprodução. Escalas de quartos de tom não aparecem porque o teclado atual trabalha em semitons de 12-TET.</p>
+          </section>
+        </fieldset>
+      </details>
+    </section>
+
     <section class="frog-controls" aria-label="Controles principais do timbre">
       <div class="section-heading"><span>FROG CHARACTER</span><span>AJUSTE AO VIVO</span></div>
       <div class="control-bank">
