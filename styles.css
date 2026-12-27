@@ -166,3 +166,42 @@ button{font:inherit;cursor:pointer}.footer button{display:flex;align-items:cente
 @media(max-width:430px) and (orientation:landscape){.seq-toolbar>label{min-width:55px}.seq-toolbar input[type=number]{width:54px}.seq-scale-controls{grid-template-columns:1fr 1.5fr}.seq-scale-controls>label:last-child{grid-column:1/-1}.seq-mode-row{gap:6px}.seq-mode-row output{width:100%;margin-left:0}}
 
 .seq-grid thead th.playing{background:#b3d75d;color:#142016;box-shadow:0 0 8px #c9f36b99}.seq-cell.playing{outline:1px solid #eaffb0;outline-offset:-1px;box-shadow:inset 0 0 7px #c9f36b88}
+
+
+/* iOS Safari cache-safe sequencer typography and native-control reset. */
+.sequencer-shell,
+.sequencer-shell * {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+.sequencer-shell .sequencer-panel fieldset {
+  min-inline-size: 0 !important;
+  margin: 0 !important;
+  padding: 8px !important;
+  border: 0 !important;
+  border-top: 1px solid #344536 !important;
+  font: inherit !important;
+}
+.sequencer-shell .seq-enable,
+.sequencer-shell .sequencer-panel > summary,
+.sequencer-shell .seq-toolbar > label,
+.sequencer-shell .seq-mode-row,
+.sequencer-shell .seq-scale-title,
+.sequencer-shell .seq-scale-controls > label,
+.sequencer-shell .seq-grid-help,
+.sequencer-shell .seq-scale-note,
+.sequencer-shell #seq-status,
+.sequencer-shell #seq-step-summary {
+  font-family: var(--mono) !important;
+}
+.sequencer-shell .seq-enable { font-size: 9px !important; line-height: 1.35 !important; }
+.sequencer-shell .sequencer-panel > summary { font-size: 9px !important; line-height: 1.35 !important; }
+.sequencer-shell .seq-toolbar > label,
+.sequencer-shell .seq-mode-row { font-size: 8px !important; line-height: 1.35 !important; }
+.sequencer-shell .seq-grid-help,
+.sequencer-shell .seq-scale-note { font-size: 8px !important; line-height: 1.45 !important; }
+.sequencer-shell .seq-scale-title { font-size: 9px !important; }
+.sequencer-shell .seq-scale-controls select,
+.sequencer-shell .seq-toolbar input,
+.sequencer-shell .seq-toolbar select { font-size: 10px !important; }
+.sequencer-shell .seq-transport button { font-size: 9px !important; }
